@@ -257,25 +257,44 @@ namespace IzostatikTabakKenarSilme.Pages
 
             // Bomseleri sırayla girişe getirip hizalamak için (diğer sayfalardaki
             // ile aynı tag'ler; ek koşullar PLC tarafında).
-            AddManualPush("GÖBEK ADIM", PlcTags.GobekAdim, "Göbek Adım");
-            AddManualPush("GİRİŞ BOMSE GERİ", PlcTags.GirisBomseGeri, "Giriş Bomse Geri");
-            AddManualPush("GİRİŞ BOMSE İLERİ", PlcTags.GirisBomseIleri, "Giriş Bomse İleri");
+            AddManualPush("GÖBEK ADIM", PlcTags.GobekAdim, "Göbek Adım",false);
+            AddManualPush("GİRİŞ BOMSE GERİ", PlcTags.GirisBomseGeri, "Giriş Bomse Geri", false);
+            AddManualPush("GİRİŞ BOMSE İLERİ", PlcTags.GirisBomseIleri, "Giriş Bomse İleri", false);
+            AddManualPush("GİRİŞ BOMSE SENSÖRE", PlcTags.GirisBomseSensore, "Giriş Bomse Sensöre",true);
         }
 
-        private void AddManualPush(string text, string tag, string description)
+        private void AddManualPush(string text, string tag, string description,bool type = false)
         {
-            var button = new PlcPushButton
+            if (type)
             {
-                Content = text,
-                PlcTag = tag,
-                Description = description,
-                Commands = _commands,
-                Height = 40,
-                Margin = new Thickness(4, 0, 4, 0),
-                Style = (Style)FindResource("PushStyle")
-            };
-            button.CommandFailed += (s, m) => ShowStatus(m, isError: true);
-            RefManuelPanel.Children.Add(button);
+                var button = new PlcToggleButton
+                {
+                    Content = text,
+                    PlcTag = tag,
+                    Description = description,
+                    Commands = _commands,
+                    Height = 40,
+                    Margin = new Thickness(4, 0, 4, 0),
+                    Style = (Style)FindResource("BypassStyle")
+                };
+                button.CommandFailed += (s, m) => ShowStatus(m, isError: true);
+                RefManuelPanel.Children.Add(button);
+            }
+            else
+            {
+                var button = new PlcPushButton
+                {
+                    Content = text,
+                    PlcTag = tag,
+                    Description = description,
+                    Commands = _commands,
+                    Height = 40,
+                    Margin = new Thickness(4, 0, 4, 0),
+                    Style = (Style)FindResource("PushStyle")
+                };
+                button.CommandFailed += (s, m) => ShowStatus(m, isError: true);
+                RefManuelPanel.Children.Add(button);
+            }
         }
 
         private void AddJog(string label, string tag, bool isInt)

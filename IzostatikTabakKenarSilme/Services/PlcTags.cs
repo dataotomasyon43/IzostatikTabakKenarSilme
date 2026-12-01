@@ -93,6 +93,7 @@
         public const string CikisBomseAktPoz = "HMI_Bomse[8].Akt_Poz";    // REAL, °, gösterge
         // Basılı tutma (jog: bas TRUE, bırak FALSE)
         public const string GirisBomseIleri = "HMI_Bomse[1].JogP";
+        public const string GirisBomseSensore = "GirisBoomseSensore";
         public const string GirisBomseGeri = "HMI_Bomse[1].JogN";
         public const string CikisBomseIleri = "HMI_Bomse[8].JogP";
         public const string CikisBomseGeri = "HMI_Bomse[8].JogN";

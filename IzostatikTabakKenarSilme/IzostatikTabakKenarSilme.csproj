@@ -95,6 +95,7 @@
       <DependentUpon>ServisPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\HoldButton.cs" />
+    <Compile Include="Controls\HoldConfirmButton.cs" />
     <Compile Include="Controls\PlcPushButton.cs" />
     <Compile Include="Controls\PlcToggleButton.cs" />
     <Compile Include="Pages\BomseIstasyonPage.xaml.cs">

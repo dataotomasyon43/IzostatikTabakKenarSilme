@@ -2,6 +2,7 @@
       Foreground="{DynamicResource PrimaryText}"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:controls="clr-namespace:IzostatikTabakKenarSilme.Controls"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d"
@@ -207,12 +208,13 @@
                                Text="Henüz form yok. EKLE ile USB bellekten (.xlsx / .csv) tabak formu ekleyin."/>
 
                     <UniformGrid Grid.Row="2" Columns="2" Margin="-4,8,-4,0">
-                        <Button x:Name="AddButton" Content="+ EKLE"
+                        <!-- Gizli koruma: kısa dokunuş bir şey yapmaz, 10 s basılı tutunca çalışır -->
+                        <controls:HoldConfirmButton x:Name="AddButton" Content="+ EKLE"
                                 Style="{StaticResource ActionButtonStyle}"
-                                Click="AddButton_Click"/>
-                        <Button x:Name="DeleteButton" Content="SİL"
+                                HoldCompleted="AddButton_Click"/>
+                        <controls:HoldConfirmButton x:Name="DeleteButton" Content="SİL"
                                 Style="{StaticResource ActionButtonStyle}"
-                                Click="DeleteButton_Click"/>
+                                HoldCompleted="DeleteButton_Click"/>
                     </UniformGrid>
                 </Grid>
             </Border>

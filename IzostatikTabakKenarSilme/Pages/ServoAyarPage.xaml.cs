@@ -279,6 +279,9 @@ namespace IzostatikTabakKenarSilme.Pages
                 };
                 button.CommandFailed += (s, m) => ShowStatus(m, isError: true);
                 RefManuelPanel.Children.Add(button);
+                // Durumu bypass butonlarıyla birlikte okunur; okunmadan (durum
+                // bilinmezken) PlcToggleButton tıklamayı yok sayar.
+                _bypassButtons.Add(button);
             }
             else
             {

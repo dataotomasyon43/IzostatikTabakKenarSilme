@@ -120,9 +120,9 @@
                     <UniformGrid x:Name="ModulRefPanel" Columns="4" Margin="-4,0"/>
                     <Border Height="1" Margin="0,6" Background="{DynamicResource PanelBorder}"/>
                     <UniformGrid x:Name="BomseRefPanel" Columns="4" Margin="-4,0"/>
-                    <!-- Bomse hizalama için: göbek adım, giriş bomse geri/ileri (basılı tut) -->
+                    <!-- Bomse hizalama için: göbek adım, giriş bomse geri/ileri (basılı tut), giriş bomse sensöre (kalıcı) -->
                     <Border Height="1" Margin="0,6" Background="{DynamicResource PanelBorder}"/>
-                    <UniformGrid x:Name="RefManuelPanel" Columns="3" Rows="1" Margin="-4,0"/>
+                    <UniformGrid x:Name="RefManuelPanel" Columns="4" Rows="1" Margin="-4,0"/>
                 </StackPanel>
             </Border>
         </Grid>

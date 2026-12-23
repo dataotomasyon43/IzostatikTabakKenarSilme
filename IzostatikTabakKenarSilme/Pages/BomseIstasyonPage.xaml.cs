@@ -25,6 +25,7 @@ namespace IzostatikTabakKenarSilme.Pages
 
         // Bomse
         public string BomseBasPoz;      // REAL, °
+        public string DokunmaAci;       // REAL, ° (yoksa satır gizlenir)
         public string BomseAktPoz;      // REAL, °, gösterge
         public string BitisAci;         // REAL, °
         public string GeriCekilmeAci;   // REAL, °
@@ -103,6 +104,7 @@ namespace IzostatikTabakKenarSilme.Pages
 
             // Parametreler
             AddParam(BomseBasPozField, _cfg.BomseBasPoz, false);
+            AddParam(DokunmaAciField, _cfg.DokunmaAci, false);
             AddParam(BitisAciField, _cfg.BitisAci, false);
             AddParam(GeriCekilmeAciField, _cfg.GeriCekilmeAci, false);
             AddParam(TurSureField, _cfg.TurSure, false);

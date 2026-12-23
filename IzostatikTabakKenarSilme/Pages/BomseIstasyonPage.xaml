@@ -81,6 +81,11 @@
                     <controls:ParameterField x:Name="BomseBasPozField"
                                              Label="Bomse Başlama Pos" Unit="°" Decimals="1" Min="0" Max="360"
                                              ValueWidth="110" UnitWidth="36" ValueFontSize="24"/>
+                    <!-- Modül başlama açısından bu açıya kadar dönen tabağa yaklaşır, burada değer.
+                         Başlama açısına eşitse eski davranış (bomse dururken değer). -->
+                    <controls:ParameterField x:Name="DokunmaAciField"
+                                             Label="Dokunma Açısı" Unit="°" Decimals="1" Min="0" Max="360"
+                                             ValueWidth="110" UnitWidth="36" ValueFontSize="24"/>
                     <controls:ParameterField x:Name="BomseAktPozField"
                                              Label="Bomse Aktüel Pos" Unit="°" Decimals="1"
                                              ValueWidth="110" UnitWidth="36" ValueFontSize="24"

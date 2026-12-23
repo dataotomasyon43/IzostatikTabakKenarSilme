@@ -127,6 +127,8 @@
         public const string Zim1BomseBasPoz = "HMI_BomseZim1_BasPoz";            // REAL, °
         public const string Zim1BomseAktPoz = "HMI_Bomse[3].Akt_Poz";            // REAL, °, gösterge
         public const string Zim1BitisAci = "HMI_Ist3BitisAci";                   // REAL, °
+        // Modül bu açıda tabağa değer; başlama açısından buraya kadar yavaşça yaklaşır
+        public const string Zim1DokunmaAci = "HMI_Ist3DokunmaAci";               // REAL, °
         public const string Zim1ModGeriCekilmeAci = "HMI_Ist3ModGeriCekilmeAci"; // REAL, °
         public const string Zim1TurSure = "HMI_Tur3Sure";                        // REAL, s
         public const string Zim1TurSayi = "HMI_Ist3TurSayi";                     // INT, adet
@@ -148,6 +150,8 @@
         public const string Zim2BomseBasPoz = "HMI_BomseZim2_BasPoz";            // REAL, °
         public const string Zim2BomseAktPoz = "HMI_Bomse[4].Akt_Poz";            // REAL, °, gösterge
         public const string Zim2BitisAci = "HMI_Ist4BitisAci";                   // REAL, °
+        // Modül bu açıda tabağa değer; başlama açısından buraya kadar yavaşça yaklaşır
+        public const string Zim2DokunmaAci = "HMI_Ist4DokunmaAci";               // REAL, °
         public const string Zim2ModGeriCekilmeAci = "HMI_Ist4ModGeriCekilmeAci"; // REAL, °
         public const string Zim2TurSure = "HMI_Tur4Sure";                        // REAL, s
         public const string Zim2TurSayi = "HMI_Ist4TurSayi";                     // INT, adet
@@ -169,6 +173,8 @@
         public const string Sun1BomseBasPoz = "HMI_BomseSun1_BasPoz";            // REAL, °
         public const string Sun1BomseAktPoz = "HMI_Bomse[5].Akt_Poz";            // REAL, °, gösterge
         public const string Sun1BitisAci = "HMI_Ist5BitisAci";                   // REAL, °
+        // Modül bu açıda tabağa değer; başlama açısından buraya kadar yavaşça yaklaşır
+        public const string Sun1DokunmaAci = "HMI_Ist5DokunmaAci";               // REAL, °
         public const string Sun1ModGeriCekilmeAci = "HMI_Ist5ModGeriCekilmeAci"; // REAL, °
         public const string Sun1TurSure = "HMI_Tur5Sure";                        // REAL, s
         public const string Sun1TurSayi = "HMI_Ist5TurSayi";                     // INT, adet
@@ -190,6 +196,8 @@
         public const string Sun2BomseBasPoz = "HMI_BomseSun2_BasPoz";            // REAL, °
         public const string Sun2BomseAktPoz = "HMI_Bomse[6].Akt_Poz";            // REAL, °, gösterge
         public const string Sun2BitisAci = "HMI_Ist6BitisAci";                   // REAL, °
+        // Modül bu açıda tabağa değer; başlama açısından buraya kadar yavaşça yaklaşır
+        public const string Sun2DokunmaAci = "HMI_Ist6DokunmaAci";               // REAL, °
         public const string Sun2ModGeriCekilmeAci = "HMI_Ist6ModGeriCekilmeAci"; // REAL, °
         public const string Sun2TurSure = "HMI_Tur6Sure";                        // REAL, s
         public const string Sun2TurSayi = "HMI_Ist6TurSayi";                     // INT, adet
@@ -211,6 +219,8 @@
         public const string Sun3BomseBasPoz = "HMI_BomseSun3_BasPoz";            // REAL, °
         public const string Sun3BomseAktPoz = "HMI_Bomse[7].Akt_Poz";            // REAL, °, gösterge
         public const string Sun3BitisAci = "HMI_Ist7BitisAci";                   // REAL, °
+        // Modül bu açıda tabağa değer; başlama açısından buraya kadar yavaşça yaklaşır
+        public const string Sun3DokunmaAci = "HMI_Ist7DokunmaAci";               // REAL, °
         public const string Sun3ModGeriCekilmeAci = "HMI_Ist7ModGeriCekilmeAci"; // REAL, °
         public const string Sun3TurSure = "HMI_Tur7Sure";                        // REAL, s
         public const string Sun3TurSayi = "HMI_Ist7TurSayi";                     // INT, adet

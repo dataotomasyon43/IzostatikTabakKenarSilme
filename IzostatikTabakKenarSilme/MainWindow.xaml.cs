@@ -1591,6 +1591,7 @@ namespace IzostatikTabakKenarSilme
                 ImageAsset = "/Assets/Zimpara1.png",
 
                 BomseBasPoz = PlcTags.Zim1BomseBasPoz,
+                DokunmaAci = PlcTags.Zim1DokunmaAci,
                 BomseAktPoz = PlcTags.Zim1BomseAktPoz,
                 BitisAci = PlcTags.Zim1BitisAci,
                 GeriCekilmeAci = PlcTags.Zim1ModGeriCekilmeAci,
@@ -1626,6 +1627,7 @@ namespace IzostatikTabakKenarSilme
                 ImageAsset = "/Assets/Zimpara2.png",
 
                 BomseBasPoz = PlcTags.Zim2BomseBasPoz,
+                DokunmaAci = PlcTags.Zim2DokunmaAci,
                 BomseAktPoz = PlcTags.Zim2BomseAktPoz,
                 BitisAci = PlcTags.Zim2BitisAci,
                 GeriCekilmeAci = PlcTags.Zim2ModGeriCekilmeAci,
@@ -1661,6 +1663,7 @@ namespace IzostatikTabakKenarSilme
                 ImageAsset = "/Assets/Sunger1.png",
 
                 BomseBasPoz = PlcTags.Sun1BomseBasPoz,
+                DokunmaAci = PlcTags.Sun1DokunmaAci,
                 BomseAktPoz = PlcTags.Sun1BomseAktPoz,
                 BitisAci = PlcTags.Sun1BitisAci,
                 GeriCekilmeAci = PlcTags.Sun1ModGeriCekilmeAci,
@@ -1697,6 +1700,7 @@ namespace IzostatikTabakKenarSilme
                 ImageAsset = "/Assets/Sunger2.png",
 
                 BomseBasPoz = PlcTags.Sun2BomseBasPoz,
+                DokunmaAci = PlcTags.Sun2DokunmaAci,
                 BomseAktPoz = PlcTags.Sun2BomseAktPoz,
                 BitisAci = PlcTags.Sun2BitisAci,
                 GeriCekilmeAci = PlcTags.Sun2ModGeriCekilmeAci,
@@ -1732,6 +1736,7 @@ namespace IzostatikTabakKenarSilme
                 ImageAsset = "/Assets/Sunger3.png",
 
                 BomseBasPoz = PlcTags.Sun3BomseBasPoz,
+                DokunmaAci = PlcTags.Sun3DokunmaAci,
                 BomseAktPoz = PlcTags.Sun3BomseAktPoz,
                 BitisAci = PlcTags.Sun3BitisAci,
                 GeriCekilmeAci = PlcTags.Sun3ModGeriCekilmeAci,

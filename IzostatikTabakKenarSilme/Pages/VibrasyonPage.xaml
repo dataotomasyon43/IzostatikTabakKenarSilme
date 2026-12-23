@@ -163,7 +163,7 @@
                         <TextBlock Text="Merkezleme sensörü" Style="{StaticResource LampTextStyle}"/>
                     </StackPanel>
 
-                    <!-- I_Vib_Inv_Hata -->
+                    <!-- I_Vib_Inv_Hata: NC kontak, TRUE = sağlam; lamba FALSE iken (hata) yanar -->
                     <StackPanel Orientation="Horizontal" Margin="0,4">
                         <Ellipse x:Name="FaultLamp" Style="{StaticResource LampStyle}"/>
                         <TextBlock Text="Vibrasyon sürücü hatası" Style="{StaticResource LampTextStyle}"/>

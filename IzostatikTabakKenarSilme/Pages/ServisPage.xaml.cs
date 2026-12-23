@@ -18,7 +18,8 @@ namespace IzostatikTabakKenarSilme.Pages
     /// GENEL > Servis: bakım ve arıza arama ekranı.
     ///  - Girişler / çıkışlar: PLC'nin I_ / Q_ değişkenleri gruplar halinde
     ///    lamba olarak (TRUE yeşil, FALSE sönük, okunamayan kırmızı çerçeve).
-    ///    Yalnız durum gösterilir; NC/NO yorumu yapılmaz.
+    ///    Yalnız durum gösterilir; NC/NO yorumu yapılmaz. İstisna: inverter
+    ///    hata girişleri NC kontaktır (TRUE = sağlam), FALSE iken kırmızı yanar.
     ///  - Eksenler: 16 servonun aktüel pozisyonu.
     ///  - Sistem: PLC adresi / bağlantı, sürüm, klasörler; logları USB'ye
     ///    kopyalama; tag okuma testi (eski Canlı İzleme).
@@ -41,6 +42,8 @@ namespace IzostatikTabakKenarSilme.Pages
             public Ellipse Dot;
             public TextBlock Text;
             public int Failures;
+            // NC hata girişi: TRUE = sağlam (yeşil), FALSE = hata (kırmızı).
+            public bool NcFault;
         }
 
         private sealed class AxisRow
@@ -95,7 +98,8 @@ namespace IzostatikTabakKenarSilme.Pages
                 ("Güvenlik rölesi OK", "I_GuvRole_OK"),
                 ("Mico OK", "I_Mico_OK"),
                 ("EDM OK", "I_Edm_Ok"));
-            Group(_inputCards, _inputs, 0, "İNVERTER HATALARI",
+            // İnverter alarm kontakları NC: TRUE = sağlam, FALSE = hata.
+            GroupNcFault(_inputCards, _inputs, 0, "İNVERTER HATALARI",
                 ("Döner tabla", "I_DonerTabla_Inv_Hata"),
                 ("Zımpara-1", "I_Zim1_Inv_Hata"),
                 ("Zımpara-2", "I_Zim2_Inv_Hata"),
@@ -233,6 +237,19 @@ namespace IzostatikTabakKenarSilme.Pages
             Column(column).Children.Add(card);
         }
 
+        // NC hata girişleri: lambalar FALSE (hata) iken kırmızı yanar.
+        private void GroupNcFault(List<FrameworkElement> cards, List<Lamp> lamps, int column, string title,
+            params (string Label, string Tag)[] items)
+        {
+            int start = lamps.Count;
+            Group(cards, lamps, column, title, items);
+            for (int i = start; i < lamps.Count; i++)
+            {
+                lamps[i].NcFault = true;
+                SetLamp(lamps[i], null, unknown: true);
+            }
+        }
+
         private StackPanel Column(int i)
         {
             switch (i)
@@ -245,10 +262,17 @@ namespace IzostatikTabakKenarSilme.Pages
         }
 
         // state: TRUE yeşil, FALSE sönük; okunamadıysa kırmızı çerçeve.
+        // NC hata girişinde FALSE kırmızı dolu (hata).
         // unknown: henüz okunmadı / bağlantı yok.
         private static void SetLamp(Lamp lamp, bool? state, bool unknown = false)
         {
-            if (state == true)
+            if (lamp.NcFault && state == false && !unknown)
+            {
+                lamp.Dot.SetResourceReference(Shape.FillProperty, "ErrorColor");
+                lamp.Dot.Stroke = null;
+                lamp.Text.SetResourceReference(TextBlock.ForegroundProperty, "ErrorColor");
+            }
+            else if (state == true)
             {
                 lamp.Dot.SetResourceReference(Shape.FillProperty, "OkColor");
                 lamp.Dot.Stroke = null;

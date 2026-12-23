@@ -40,7 +40,7 @@
         // Göstergeler (yalnız okunur)
         public const string VibrasyonCalisiyor = "Q_Vibrasyon_Calis";
         public const string MerkezlemeSensor = "I_Merkezleme_Sens";
-        public const string VibrasyonInvHata = "I_Vib_Inv_Hata";
+        public const string VibrasyonInvHata = "I_Vib_Inv_Hata"; // NC: TRUE = sağlam, FALSE = hata
 
         // ---------------- AYARLAR: Transfer Yükleme (GTR) ----------------
         // Parametreler

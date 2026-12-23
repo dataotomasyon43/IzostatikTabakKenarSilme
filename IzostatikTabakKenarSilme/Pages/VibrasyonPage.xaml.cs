@@ -92,7 +92,9 @@ namespace IzostatikTabakKenarSilme.Pages
 
             SetLamp(RunLamp, d.Calisiyor, "OkColor");
             SetLamp(SensorLamp, d.Sensor, "OkColor");
-            SetLamp(FaultLamp, d.InvHata, "ErrorColor");
+            // I_Vib_Inv_Hata inverterin NC alarm kontağından gelir:
+            // TRUE = sağlam, FALSE = hata. Lamba hata varken yanar.
+            SetLamp(FaultLamp, !d.InvHata, "ErrorColor");
 
             if (_readOk == false)
                 ShowStatus(string.Empty, isError: false);

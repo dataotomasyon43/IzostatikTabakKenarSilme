@@ -98,18 +98,23 @@ namespace IzostatikTabakKenarSilme.Services.Update
 
         // ---------------- Duyuru ----------------
 
-        public static string FormatAnnounce(Version version)
+        // sourceIp: duyurunun gönderildiği kartın adresi. Alıcı dosyaları bu
+        // adresten ister (paketin kaynak adresi birden çok kartlı bilgisayarda
+        // başka bir kartınki olabiliyor).
+        public static string FormatAnnounce(Version version, IPAddress sourceIp)
         {
             return string.Join("|", Magic, ProtocolVersion.ToString(CultureInfo.InvariantCulture),
                 version.ToString(), TcpPort.ToString(CultureInfo.InvariantCulture),
-                Environment.MachineName.Replace("|", "_"));
+                Environment.MachineName.Replace("|", "_"), sourceIp?.ToString() ?? string.Empty);
         }
 
-        public static bool TryParseAnnounce(string text, out Version version, out int port, out string machine)
+        public static bool TryParseAnnounce(string text, out Version version, out int port, out string machine,
+            out IPAddress sourceIp)
         {
             version = null;
             port = 0;
             machine = null;
+            sourceIp = null;
 
             string[] p = (text ?? string.Empty).Split('|');
             if (p.Length < 5 || p[0] != Magic || p[1] != ProtocolVersion.ToString(CultureInfo.InvariantCulture))
@@ -121,15 +126,45 @@ namespace IzostatikTabakKenarSilme.Services.Update
                 return false;
 
             machine = p[4];
+            if (p.Length > 5 && IPAddress.TryParse(p[5], out IPAddress ip) && ip.AddressFamily == AddressFamily.InterNetwork)
+                sourceIp = ip;
             return true;
         }
 
-        // Bu bilgisayarın her ağ kartının yayın (broadcast) adresi + 255.255.255.255.
-        // Laptopta Wi-Fi ve Ethernet birlikteyken genel yayın yalnız birinden
-        // çıkabildiği için her karta ayrı gönderilir.
-        public static List<IPAddress> BroadcastAddresses()
+        // Bu bilgisayarın her IPv4 ağ kartı: kendi adresi ve yayın adresi.
+        // Duyuru her karttan, o kartın adresine bağlı ayrı bir soketle
+        // gönderilir; böylece paket doğru karttan doğru kaynak adresiyle çıkar.
+        public sealed class LocalNet
         {
-            var list = new List<IPAddress> { IPAddress.Broadcast };
+            public IPAddress Address;
+            public IPAddress Mask;
+            public IPAddress Broadcast;
+        }
+
+        // Adres bu bilgisayarın ağ kartlarından birinin alt ağında mı?
+        // Farklı alt ağdaki bir adrese (yönlendirici yoksa) bağlanılamaz.
+        public static bool IsOnLocalSubnet(IPAddress address)
+        {
+            if (address == null || address.AddressFamily != AddressFamily.InterNetwork)
+                return false;
+
+            byte[] a = address.GetAddressBytes();
+            foreach (var n in LocalNetworks())
+            {
+                byte[] l = n.Address.GetAddressBytes();
+                byte[] m = n.Mask.GetAddressBytes();
+                bool same = true;
+                for (int i = 0; i < 4 && same; i++)
+                    same = (a[i] & m[i]) == (l[i] & m[i]);
+                if (same)
+                    return true;
+            }
+            return false;
+        }
+
+        public static List<LocalNet> LocalNetworks()
+        {
+            var list = new List<LocalNet>();
 
             try
             {
@@ -146,22 +181,20 @@ namespace IzostatikTabakKenarSilme.Services.Update
 
                         byte[] ip = ua.Address.GetAddressBytes();
                         byte[] mask = ua.IPv4Mask.GetAddressBytes();
-                        if (mask.Length != 4 || mask.All(b => b == 0))
+                        if (mask.Length != 4 || mask.All(b => b == 0) || ip[0] == 169 && ip[1] == 254)
                             continue;
 
-                        var b2 = new byte[4];
+                        var bc = new byte[4];
                         for (int i = 0; i < 4; i++)
-                            b2[i] = (byte)(ip[i] | ~mask[i]);
+                            bc[i] = (byte)(ip[i] | ~mask[i]);
 
-                        var bc = new IPAddress(b2);
-                        if (!list.Contains(bc))
-                            list.Add(bc);
+                        list.Add(new LocalNet { Address = ua.Address, Mask = ua.IPv4Mask, Broadcast = new IPAddress(bc) });
                     }
                 }
             }
             catch
             {
-                // Ağ kartları okunamazsa yalnız genel yayın kullanılır.
+                // Ağ kartları okunamazsa boş liste.
             }
 
             return list;

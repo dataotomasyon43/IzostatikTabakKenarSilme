@@ -64,29 +64,32 @@ namespace IzostatikTabakKenarSilme.Services.Update
 
         private void AnnounceLoop(CancellationToken ct)
         {
-            byte[] msg = Encoding.UTF8.GetBytes(UpdateProtocol.FormatAnnounce(_version));
-
-            using (var udp = new UdpClient())
+            while (!ct.IsCancellationRequested)
             {
-                udp.EnableBroadcast = true;
-
-                while (!ct.IsCancellationRequested)
+                // Kartlar değişebilir (kablo takıldı, Wi-Fi koptu): her turda yeniden.
+                foreach (var net in UpdateProtocol.LocalNetworks())
                 {
-                    foreach (var addr in UpdateProtocol.BroadcastAddresses())
+                    byte[] msg = Encoding.UTF8.GetBytes(UpdateProtocol.FormatAnnounce(_version, net.Address));
+
+                    try
                     {
-                        try
+                        // O kartın adresine bağlı soket: paket o karttan, o
+                        // kartın kaynak adresiyle çıkar.
+                        using (var udp = new UdpClient(new IPEndPoint(net.Address, 0)))
                         {
-                            udp.Send(msg, msg.Length, new IPEndPoint(addr, UpdateProtocol.UdpPort));
-                        }
-                        catch
-                        {
-                            // Kart yoksa / ağ kapalıysa sessizce geç.
+                            udp.EnableBroadcast = true;
+                            udp.Send(msg, msg.Length, new IPEndPoint(net.Broadcast, UpdateProtocol.UdpPort));
+                            udp.Send(msg, msg.Length, new IPEndPoint(IPAddress.Broadcast, UpdateProtocol.UdpPort));
                         }
                     }
-
-                    if (ct.WaitHandle.WaitOne(AnnounceInterval))
-                        break;
+                    catch
+                    {
+                        // Kart yoksa / ağ kapalıysa sessizce geç.
+                    }
                 }
+
+                if (ct.WaitHandle.WaitOne(AnnounceInterval))
+                    break;
             }
         }
 

@@ -71,15 +71,22 @@ namespace IzostatikTabakKenarSilme.Services.Update
                 try { text = Encoding.UTF8.GetString(data); }
                 catch { continue; }
 
-                if (!UpdateProtocol.TryParseAnnounce(text, out Version v, out int port, out string machine))
+                if (!UpdateProtocol.TryParseAnnounce(text, out Version v, out int port, out string machine, out IPAddress sourceIp))
                     continue;
 
                 if (v <= _current)
                     continue;
 
+                // Laptopun birden çok adresi olabilir (ör. 192.168.1.x ve
+                // 192.168.26.x): yalnız bu bilgisayarın alt ağındaki adres
+                // kullanılır, diğerine bağlanılamaz.
+                IPAddress source = sourceIp ?? any.Address;
+                if (!UpdateProtocol.IsOnLocalSubnet(source))
+                    continue;
+
                 try
                 {
-                    OfferReceived?.Invoke(new UpdateOffer { Source = any.Address, Port = port, Version = v, Machine = machine });
+                    OfferReceived?.Invoke(new UpdateOffer { Source = source, Port = port, Version = v, Machine = machine });
                 }
                 catch (Exception ex)
                 {

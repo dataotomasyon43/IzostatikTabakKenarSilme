@@ -149,6 +149,8 @@ namespace IzostatikTabakKenarSilme.Pages
                 P1Baski = _plc.ReadBoolTag(PlcTags.GtrPiston1Baski),
                 P2Yukarida = _plc.ReadBoolTag(PlcTags.GtrPiston2Yukarida),
                 P2Baski = _plc.ReadBoolTag(PlcTags.GtrPiston2Baski),
+                KonvTabakVar = _plc.ReadBoolTag(PlcTags.GtrKonvTabakVar),
+                KonvDurduruldu = ReadKonvDurduruldu(),
                 Toggles = toggleTags.Select(t => _plc.ReadBoolTag(t)).ToList()
             }, ct);
 
@@ -164,6 +166,8 @@ namespace IzostatikTabakKenarSilme.Pages
             SetLamp(Piston1BaskiLamp, d.P1Baski);
             SetLamp(Piston2YukaridaLamp, d.P2Yukarida);
             SetLamp(Piston2BaskiLamp, d.P2Baski);
+            SetLamp(KonvTabakVarLamp, d.KonvTabakVar);
+            SetLamp(KonvDurdurulduLamp, d.KonvDurduruldu);
 
             for (int i = 0; i < _toggles.Count; i++)
                 _toggles[i].SetState(d.Toggles[i]);
@@ -199,6 +203,8 @@ namespace IzostatikTabakKenarSilme.Pages
             SetLamp(Piston1BaskiLamp, null);
             SetLamp(Piston2YukaridaLamp, null);
             SetLamp(Piston2BaskiLamp, null);
+            SetLamp(KonvTabakVarLamp, null);
+            SetLamp(KonvDurdurulduLamp, null);
 
             foreach (PlcToggleButton t in _toggles)
                 t.SetState(null);
@@ -218,6 +224,31 @@ namespace IzostatikTabakKenarSilme.Pages
         {
             if (!_writingFields.Contains(field))
                 field.SetValue(value);
+        }
+
+        // Murr çıkış baytındaki konveyör durdurma biti. To_Cube20 okunamazsa
+        // (ağa açık değilse) yalnız bu lamba bilinmiyor görünür, sayfa çalışır.
+        // Üst üste 3 kez okunamazsa sayfa açık kaldıkça bir daha denenmez
+        // (her okumada zaman aşımı beklenmesin).
+        private int _murrReadFailures;
+
+        private bool? ReadKonvDurduruldu()
+        {
+            if (_murrReadFailures >= 3)
+                return null;
+
+            try
+            {
+                byte b = _plc.ReadByteArray(PlcTags.GtrKonvDurdurMurr, PlcTags.GtrKonvDurdurByte + 1)[PlcTags.GtrKonvDurdurByte];
+                _murrReadFailures = 0;
+                return (b & (1 << PlcTags.GtrKonvDurdurBit)) != 0;
+            }
+            catch (Exception ex)
+            {
+                if (++_murrReadFailures == 3)
+                    AppLogger.Warn($"Transfer yükleme: {PlcTags.GtrKonvDurdurMurr} okunamıyor, konveyör durduruldu lambası gösterilmeyecek: {ex.Message}");
+                return null;
+            }
         }
 
         private static void SetLamp(Ellipse lamp, bool? on)

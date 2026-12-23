@@ -59,6 +59,12 @@
         public const string GtrPiston1Baski = "I_GTR_Pist1_Baski";
         public const string GtrPiston2Yukarida = "I_GTR_Pist2_Yukarida";
         public const string GtrPiston2Baski = "I_GTR_Pist2_Baski";
+        // Konveyörde tabak var girişi; PLC bunu Murr modülüne (To_Cube20[0].2)
+        // çıkış olarak verip konveyörü röleyle durdurur.
+        public const string GtrKonvTabakVar = "I_Cikis_Konv_Tabak_Var";
+        public const string GtrKonvDurdurMurr = "To_Cube20";      // BYTE dizisi
+        public const int GtrKonvDurdurByte = 0;
+        public const int GtrKonvDurdurBit = 2;
         // Basılı tutma (bas TRUE, bırak FALSE)
         public const string GtrAlmaPozOgren = "HMI_GTR_Tabak_Alma_Poz_Ogren";
         public const string GtrBirakmaPozOgren = "HMI_GTR_Tabak_Birakma_Poz_Ogren";

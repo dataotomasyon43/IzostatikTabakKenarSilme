@@ -89,9 +89,9 @@
                 <!-- ================= PİSTONLAR ================= -->
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
-                        <TextBlock Text="PİSTONLAR" Style="{StaticResource CardTitleStyle}"/>
+                        <TextBlock Text="SENSÖRLER" Style="{StaticResource CardTitleStyle}"/>
 
-                        <UniformGrid Columns="2" Rows="2">
+                        <UniformGrid Columns="2" Rows="3">
                             <StackPanel Orientation="Horizontal" Margin="0,5">
                                 <Ellipse x:Name="Piston1YukaridaLamp" Style="{StaticResource LampStyle}"/>
                                 <TextBlock Text="Piston 1 Yukarıda" Style="{StaticResource LampTextStyle}"/>
@@ -107,6 +107,16 @@
                             <StackPanel Orientation="Horizontal" Margin="0,5">
                                 <Ellipse x:Name="Piston2BaskiLamp" Style="{StaticResource LampStyle}"/>
                                 <TextBlock Text="Piston 2 Baskı" Style="{StaticResource LampTextStyle}"/>
+                            </StackPanel>
+                            <!-- I_Cikis_Konv_Tabak_Var -->
+                            <StackPanel Orientation="Horizontal" Margin="0,5">
+                                <Ellipse x:Name="KonvTabakVarLamp" Style="{StaticResource LampStyle}"/>
+                                <TextBlock Text="Konveyörde tabak var" Style="{StaticResource LampTextStyle}"/>
+                            </StackPanel>
+                            <!-- To_Cube20[0].2: Murr çıkışı, konveyör durdurma rölesi -->
+                            <StackPanel Orientation="Horizontal" Margin="0,5">
+                                <Ellipse x:Name="KonvDurdurulduLamp" Style="{StaticResource LampStyle}"/>
+                                <TextBlock Text="Konveyör durduruldu" Style="{StaticResource LampTextStyle}"/>
                             </StackPanel>
                         </UniformGrid>
                     </StackPanel>

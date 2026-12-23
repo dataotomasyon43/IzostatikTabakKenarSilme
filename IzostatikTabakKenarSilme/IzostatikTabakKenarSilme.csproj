@@ -13,7 +13,8 @@
     <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <WarningLevel>4</WarningLevel>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <Deterministic>true</Deterministic>
+    <!-- false: AssemblyVersion("1.0.*") her derlemede yeni sürüm üretsin -->
+    <Deterministic>false</Deterministic>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -184,6 +185,10 @@
     <Compile Include="Services\AlarmTextProvider.cs" />
     <Compile Include="Services\AppLogger.cs" />
     <Compile Include="Services\AutoStart.cs" />
+    <Compile Include="Services\Update\UpdateInstaller.cs" />
+    <Compile Include="Services\Update\UpdateProtocol.cs" />
+    <Compile Include="Services\Update\UpdatePublisher.cs" />
+    <Compile Include="Services\Update\UpdateReceiver.cs" />
     <Compile Include="Services\SystemStatus.cs" />
     <Compile Include="Services\EzSwitchAnimations.cs" />
     <Compile Include="Services\EzSwitchDevice.cs" />

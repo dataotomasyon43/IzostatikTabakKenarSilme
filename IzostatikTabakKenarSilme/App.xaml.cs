@@ -25,6 +25,14 @@ namespace IzostatikTabakKenarSilme
 
             AppLogger.DeleteOldLogs();
 
+            // Ağdan güncelleme sonrası güncelleyici "--guncelleme-kontrol <işaret>"
+            // ile başlatır; pencere açılınca işaret yazılır (MainWindow).
+            for (int i = 0; i + 1 < e.Args.Length; i++)
+            {
+                if (e.Args[i] == Services.Update.UpdateProtocol.HealthArg)
+                    UpdateHealthMarker = e.Args[i + 1];
+            }
+
             // Tek kopya: açılışta otomatik başlarken operatör de açarsa ikinci
             // kopya PLC'ye ikinci bağlantı açmasın, sessizce kapansın.
             _singleInstance = new System.Threading.Mutex(true, SingleInstanceName, out bool firstInstance);
@@ -47,6 +55,9 @@ namespace IzostatikTabakKenarSilme
 
             base.OnStartup(e);
         }
+
+        // Güncelleme sonrası açılışta yazılacak işaret dosyası (yoksa null).
+        public static string UpdateHealthMarker { get; private set; }
 
         private const string SingleInstanceName = "IzostatikTabakKenarSilme_TekKopya";
         private static System.Threading.Mutex _singleInstance;

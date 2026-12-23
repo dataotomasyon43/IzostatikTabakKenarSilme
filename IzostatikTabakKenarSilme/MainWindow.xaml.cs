@@ -11,6 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using IzostatikTabakKenarSilme.Services;
+using IzostatikTabakKenarSilme.Services.Update;
 using IzostatikTabakKenarSilme.Windows;
 
 namespace IzostatikTabakKenarSilme
@@ -39,6 +40,14 @@ namespace IzostatikTabakKenarSilme
         private readonly AlarmService _alarmService = new AlarmService();
 
         private AktifAlarmlarWindow _alarmWindow;
+
+        // Ağdan güncelleme: bin klasöründen çalışan kopya sürümünü yayınlar,
+        // saha kurulumu yeni sürüm bekler (Services/Update).
+        private UpdatePublisher _updatePublisher;
+        private UpdateReceiver _updateReceiver;
+        private bool _updateBusy;
+        private Version _updateSnoozedVersion;
+        private DateTime _updateSnoozedUntil;
 
         // Okuma periyodu: bir tur (Mode + Alm) + bekleme toplamı en fazla bu süre.
         private static readonly TimeSpan PollInterval =
@@ -237,6 +246,8 @@ namespace IzostatikTabakKenarSilme
 
             StartEzSwitch();
 
+            StartNetworkUpdate();
+
             _ = PollPlcAsync(_pollCts.Token);
         }
 
@@ -262,6 +273,132 @@ namespace IzostatikTabakKenarSilme
             // Sürmekte olan bir okuma varsa Dispose onun bitmesini bekler
             // (en fazla tag zaman aşımı kadar).
             _plcService.Dispose();
+
+            _updatePublisher?.Dispose();
+            _updateReceiver?.Dispose();
+        }
+
+        // ---------------- Ağdan güncelleme ----------------
+
+        private void StartNetworkUpdate()
+        {
+            try
+            {
+                if (AppEnvironment.IsDevelopment)
+                {
+                    _updatePublisher = new UpdatePublisher();
+                    _updatePublisher.Start();
+                }
+                else
+                {
+                    _updateReceiver = new UpdateReceiver();
+                    _updateReceiver.OfferReceived += offer =>
+                        Dispatcher.BeginInvoke(new Action(() => OnUpdateOffer(offer)));
+                    _updateReceiver.Start();
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("Ağdan güncelleme başlatılamadı: " + ex.Message);
+            }
+
+            // Güncelleyici yeni sürümü başlattıysa: pencere açıldı, 5 s sonra
+            // "açıldım" işaretini yaz (yazılmazsa güncelleyici eskiye döner).
+            string marker = App.UpdateHealthMarker;
+            if (marker != null)
+            {
+                var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+                t.Tick += (s, e) =>
+                {
+                    t.Stop();
+                    UpdateInstaller.WriteHealthMarker(marker);
+                };
+                t.Start();
+            }
+        }
+
+        // Makine otomatikte ya da çevrim sürerken güncelleme sorulmaz /
+        // uygulanmaz: uygulama 10-20 s kapalı kalır.
+        private bool MachineIdleForUpdate()
+        {
+            return _lastMode != MachineModes.Otomatik && _autoCycle != true;
+        }
+
+        // Duyurular 3 s'de bir gelir: makine meşgulken ya da başka bir
+        // pencere açıkken sorulmaz, boşa çıkınca sonraki duyuruda sorulur.
+        private async void OnUpdateOffer(UpdateOffer offer)
+        {
+            if (_updateBusy)
+                return;
+            if (_updateSnoozedVersion != null && offer.Version <= _updateSnoozedVersion
+                && DateTime.UtcNow < _updateSnoozedUntil)
+                return;
+            if (!MachineIdleForUpdate() || OwnedWindows.Count > 0)
+                return;
+
+            _updateBusy = true;
+            try
+            {
+                Version current = UpdateProtocol.CurrentVersion;
+
+                bool ok = ConfirmWindow.Ask(this, "Yazılım güncellemesi",
+                    $"Ağda yeni sürüm var.\n\nBu bilgisayar: {current}\nYeni sürüm: {offer.Version} ({offer.Machine})\n\n"
+                    + "Reçeteler, tabak formları ve kayıtlar korunur. Uygulama kapanıp yeni sürümle yeniden açılacak.",
+                    "GÜNCELLE", "SONRA");
+
+                if (!ok)
+                {
+                    Snooze(offer.Version, TimeSpan.FromMinutes(30));
+                    return;
+                }
+
+                if (!MachineIdleForUpdate())
+                {
+                    ConfirmWindow.Ask(this, "Güncelleme yapılmadı",
+                        "Makine otomatikte ya da çevrim çalışıyor. Makine durunca tekrar sorulacak.",
+                        "TAMAM", "KAPAT", ConfirmKind.Warning);
+                    return;
+                }
+
+                string staging;
+                System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+                try
+                {
+                    staging = await UpdateInstaller.DownloadAsync(offer, CancellationToken.None);
+                }
+                finally
+                {
+                    System.Windows.Input.Mouse.OverrideCursor = null;
+                }
+
+                if (!MachineIdleForUpdate())
+                {
+                    ConfirmWindow.Ask(this, "Güncelleme yapılmadı",
+                        "İndirme sırasında makine çalışmaya başladı. Makine durunca tekrar sorulacak.",
+                        "TAMAM", "KAPAT", ConfirmKind.Warning);
+                    return;
+                }
+
+                UpdateInstaller.StartApply(staging, current, offer.Version);
+                Close();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Ağdan güncelleme yapılamadı.", ex);
+                ConfirmWindow.Ask(this, "Güncelleme yapılamadı",
+                    ex.Message + "\n\nUygulama değiştirilmedi.", "TAMAM", "KAPAT", ConfirmKind.Warning);
+                Snooze(offer.Version, TimeSpan.FromMinutes(5));
+            }
+            finally
+            {
+                _updateBusy = false;
+            }
+        }
+
+        private void Snooze(Version v, TimeSpan d)
+        {
+            _updateSnoozedVersion = v;
+            _updateSnoozedUntil = DateTime.UtcNow + d;
         }
 
         // Mode ve Alm tag'lerini arka planda periyodik okur. await sonrası

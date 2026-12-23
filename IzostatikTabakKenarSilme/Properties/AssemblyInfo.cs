@@ -48,5 +48,7 @@ using System.Windows;
 //      Yapı Numarası
 //      Düzeltme
 //
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+// Her derlemede otomatik artar (yapı: 2000-01-01'den gün, düzeltme: gece
+// yarısından saniye/2). Ağdan güncelleme bu numarayı karşılaştırır.
+// csproj'de Deterministic=false olmalı.
+[assembly: AssemblyVersion("1.0.*")]

@@ -353,6 +353,7 @@ namespace IzostatikTabakKenarSilme.Pages
             InfoLine("mode", "Çalışma ortamı");
             InfoLine("ver", "Uygulama sürümü");
             InfoLine("build", "Exe tarihi");
+            InfoLine("upd", "Ağdan güncelleme");
             InfoLine("uptime", "Açık kalma süresi");
             InfoLine("app", "Uygulama klasörü");
             InfoLine("logs", "Log klasörü");
@@ -372,6 +373,7 @@ namespace IzostatikTabakKenarSilme.Pages
                 SetInfo("build", "—");
             }
 
+            SetInfo("upd", Services.Update.UpdateProtocol.Status);
             SetInfo("app", AppDomain.CurrentDomain.BaseDirectory);
             SetInfo("logs", AppLogger.LogDirectory);
         }

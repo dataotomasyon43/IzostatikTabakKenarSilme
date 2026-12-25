@@ -96,6 +96,9 @@
         public const string GirisBomseOffset = "HMI_BomIn_Alma_Pos";      // REAL, ° (alma offset)
         public const string CikisBomseOffset = "HMI_BomOut_Alma_Pos";     // REAL, ° (referans offset)
         public const string GirisBomseAktPoz = "HMI_Bomse[1].Akt_Poz";    // REAL, °, gösterge
+        // Sensör (I_Cikis_Konv_Tabak_Var) tabağı gördükten sonra bu kadar beklenir,
+        // tabak dayamaya kadar gider; PLC'de TON → GirisTabakVar. 0: gecikme yok.
+        public const string GirisTabakGecikme = "HMI_GirisTabak_Gecikme"; // REAL, s
         public const string CikisBomseAktPoz = "HMI_Bomse[8].Akt_Poz";    // REAL, °, gösterge
         // Basılı tutma (jog: bas TRUE, bırak FALSE)
         public const string GirisBomseIleri = "HMI_Bomse[1].JogP";

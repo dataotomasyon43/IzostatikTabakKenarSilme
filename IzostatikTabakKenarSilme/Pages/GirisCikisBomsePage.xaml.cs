@@ -15,6 +15,7 @@ namespace IzostatikTabakKenarSilme.Pages
     /// Okuma (yalnız sayfa açıkken): iki offset, iki aktüel pozisyon.
     /// Yazma (yalnız operatör eylemiyle):
     ///   - Offset (0-360 °) → HMI_BomIn_Alma_Pos / HMI_BomOut_Alma_Pos.
+    ///   - Tabak var gecikmesi (0-5 s) → HMI_GirisTabak_Gecikme.
     ///   - İleri / Geri Dön: basılı tuttukça JogP / JogN = TRUE.
     /// Ek koşullar PLC tarafında.
     /// </summary>
@@ -44,6 +45,8 @@ namespace IzostatikTabakKenarSilme.Pages
                 WriteOffset(GirisOffsetField, PlcTags.GirisBomseOffset, "Giriş Bomse", v);
             CikisOffsetField.ValueEntered += (s, v) =>
                 WriteOffset(CikisOffsetField, PlcTags.CikisBomseOffset, "Çıkış Bomse", v);
+            GirisTabakGecikmeField.ValueEntered += (s, v) =>
+                WriteOffset(GirisTabakGecikmeField, PlcTags.GirisTabakGecikme, "Giriş Bomse", v);
 
             GirisIleriButton.PlcTag = PlcTags.GirisBomseIleri;
             GirisGeriButton.PlcTag = PlcTags.GirisBomseGeri;
@@ -80,6 +83,7 @@ namespace IzostatikTabakKenarSilme.Pages
             {
                 GirisOffset = _plc.ReadRealTag(PlcTags.GirisBomseOffset),
                 CikisOffset = _plc.ReadRealTag(PlcTags.CikisBomseOffset),
+                GirisGecikme = _plc.ReadRealTag(PlcTags.GirisTabakGecikme),
                 GirisAkt = _plc.ReadRealTag(PlcTags.GirisBomseAktPoz),
                 CikisAkt = _plc.ReadRealTag(PlcTags.CikisBomseAktPoz)
             }, ct);
@@ -89,6 +93,7 @@ namespace IzostatikTabakKenarSilme.Pages
 
             ShowField(GirisOffsetField, d.GirisOffset);
             ShowField(CikisOffsetField, d.CikisOffset);
+            ShowField(GirisTabakGecikmeField, d.GirisGecikme);
             GirisAktPozField.SetValue(d.GirisAkt);
             CikisAktPozField.SetValue(d.CikisAkt);
 
@@ -116,6 +121,7 @@ namespace IzostatikTabakKenarSilme.Pages
         {
             ShowField(GirisOffsetField, null);
             ShowField(CikisOffsetField, null);
+            ShowField(GirisTabakGecikmeField, null);
             GirisAktPozField.SetValue(null);
             CikisAktPozField.SetValue(null);
 
@@ -139,9 +145,10 @@ namespace IzostatikTabakKenarSilme.Pages
 
         private async void WriteOffset(ParameterField field, string tag, string station, double value)
         {
+            string unit = string.IsNullOrEmpty(field.Unit) ? string.Empty : " " + field.Unit;
             string oldText = field.Value.HasValue ? field.Value.Value.ToString("F" + field.Decimals, Tr) : "—";
             string newText = value.ToString("F" + field.Decimals, Tr);
-            string description = $"{station}: {field.Label} {oldText} → {newText} °";
+            string description = $"{station}: {field.Label} {oldText} → {newText}{unit}";
 
             _writingFields.Add(field);
             field.SetBusy(true);
@@ -151,7 +158,7 @@ namespace IzostatikTabakKenarSilme.Pages
                 await _commands.WriteRealAsync(tag, (float)value);
 
                 AppLogger.Info($"Parametre yazıldı: {description}");
-                ShowStatus($"Kaydedildi: {station} {field.Label} = {newText} °", isError: false);
+                ShowStatus($"Kaydedildi: {station} {field.Label} = {newText}{unit}", isError: false);
                 field.SetValue(value);
             }
             catch (Exception ex)

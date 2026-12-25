@@ -76,6 +76,12 @@ namespace IzostatikTabakKenarSilme
         private string _lastMachineStateText;
         private bool? _systemStatusReadOk;     // sistem hata durumu okuması (log tekrarlanmasın)  // son loglanan makine durumu metni
 
+        // Üst paneldeki saat / tarih (saniyede bir).
+        private readonly DispatcherTimer _clockTimer =
+            new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        private static readonly System.Globalization.CultureInfo ClockCulture =
+            new System.Globalization.CultureInfo("tr-TR");
+
         // Alt çubuktaki arıza akışı: aktif arızaların açıklamaları
         // saniyede bir sırayla gösterilir.
         private readonly DispatcherTimer _alarmTickerTimer =
@@ -220,6 +226,7 @@ namespace IzostatikTabakKenarSilme
             ApplyWindowMode();
 
             _alarmTickerTimer.Tick += (s, e) => UpdateAlarmTicker(advance: true);
+            _clockTimer.Tick += (s, e) => UpdateClock();
 
             // Frame, nesneyle açılan her sayfayı geri gitme geçmişinde
             // tutar. Geri gitme kullanılmadığı ve HMI günlerce açık kaldığı
@@ -248,6 +255,9 @@ namespace IzostatikTabakKenarSilme
 
             _alarmTickerTimer.Start();
 
+            UpdateClock();
+            _clockTimer.Start();
+
             StartEzSwitch();
 
             StartNetworkUpdate();
@@ -268,6 +278,7 @@ namespace IzostatikTabakKenarSilme
         private void MainWindow_Closed(object sender, EventArgs e)
         {
             _alarmTickerTimer.Stop();
+            _clockTimer.Stop();
             _foregroundGuardTimer?.Stop();
             _pollCts.Cancel();
             _heartbeat?.Dispose();
@@ -284,6 +295,15 @@ namespace IzostatikTabakKenarSilme
 
             _updatePublisher?.Dispose();
             _updateReceiver?.Dispose();
+        }
+
+        // ---------------- Saat ----------------
+
+        private void UpdateClock()
+        {
+            DateTime now = DateTime.Now;
+            ClockTimeText.Text = now.ToString("HH:mm:ss", ClockCulture);
+            ClockDateText.Text = now.ToString("dd.MM.yyyy  dddd", ClockCulture);
         }
 
         // ---------------- Ağdan güncelleme ----------------

@@ -81,6 +81,11 @@
                     <controls:ParameterField x:Name="GirisTabakGecikmeField"
                                              Label="Tabak Var Gecikmesi" Unit="s" Decimals="1" Min="0" Max="5"
                                              ValueWidth="140" UnitWidth="30"/>
+                    <!-- HMI_Dayama_Havada_T (REAL, s): tabak alındıktan sonra dayama
+                         bu kadar havada kalır, bandaki kırıntılar dökülür, sonra iner. -->
+                    <controls:ParameterField x:Name="DayamaHavadaField"
+                                             Label="Dayama Havada Süresi" Unit="s" Decimals="1" Min="0" Max="10"
+                                             ValueWidth="140" UnitWidth="30"/>
                     <!-- HMI_Bomse[1].Akt_Poz (gösterge) -->
                     <controls:ParameterField x:Name="GirisAktPozField"
                                              Label="Bomse Aktüel Pozisyon" Unit="°" Decimals="2"

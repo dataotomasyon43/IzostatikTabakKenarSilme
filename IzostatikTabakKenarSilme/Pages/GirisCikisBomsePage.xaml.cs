@@ -16,7 +16,10 @@ namespace IzostatikTabakKenarSilme.Pages
     /// Yazma (yalnız operatör eylemiyle):
     ///   - Offset (0-360 °) → HMI_BomIn_Alma_Pos / HMI_BomOut_Alma_Pos.
     ///   - Tabak var gecikmesi (0-5 s) → HMI_GirisTabak_Gecikme.
+    ///   - Dayama havada süresi (0-10 s) → HMI_Dayama_Havada_T.
     ///   - İleri / Geri Dön: basılı tuttukça JogP / JogN = TRUE.
+    /// Gecikme ve dayama ayarları sonradan eklendi: PLC'de yoksa yalnız kendi
+    /// kutuları "—" gösterir, sayfanın geri kalanı çalışır.
     /// Ek koşullar PLC tarafında.
     /// </summary>
     public partial class GirisCikisBomsePage : Page
@@ -47,6 +50,8 @@ namespace IzostatikTabakKenarSilme.Pages
                 WriteOffset(CikisOffsetField, PlcTags.CikisBomseOffset, "Çıkış Bomse", v);
             GirisTabakGecikmeField.ValueEntered += (s, v) =>
                 WriteOffset(GirisTabakGecikmeField, PlcTags.GirisTabakGecikme, "Giriş Bomse", v);
+            DayamaHavadaField.ValueEntered += (s, v) =>
+                WriteOffset(DayamaHavadaField, PlcTags.DayamaHavadaSure, "Giriş Bomse", v);
 
             GirisIleriButton.PlcTag = PlcTags.GirisBomseIleri;
             GirisGeriButton.PlcTag = PlcTags.GirisBomseGeri;
@@ -83,7 +88,8 @@ namespace IzostatikTabakKenarSilme.Pages
             {
                 GirisOffset = _plc.ReadRealTag(PlcTags.GirisBomseOffset),
                 CikisOffset = _plc.ReadRealTag(PlcTags.CikisBomseOffset),
-                GirisGecikme = _plc.ReadRealTag(PlcTags.GirisTabakGecikme),
+                GirisGecikme = TryReadReal(PlcTags.GirisTabakGecikme),
+                DayamaHavada = TryReadReal(PlcTags.DayamaHavadaSure),
                 GirisAkt = _plc.ReadRealTag(PlcTags.GirisBomseAktPoz),
                 CikisAkt = _plc.ReadRealTag(PlcTags.CikisBomseAktPoz)
             }, ct);
@@ -94,6 +100,7 @@ namespace IzostatikTabakKenarSilme.Pages
             ShowField(GirisOffsetField, d.GirisOffset);
             ShowField(CikisOffsetField, d.CikisOffset);
             ShowField(GirisTabakGecikmeField, d.GirisGecikme);
+            ShowField(DayamaHavadaField, d.DayamaHavada);
             GirisAktPozField.SetValue(d.GirisAkt);
             CikisAktPozField.SetValue(d.CikisAkt);
 
@@ -103,6 +110,47 @@ namespace IzostatikTabakKenarSilme.Pages
                 ShowStatus(string.Empty, isError: false);
 
             _readOk = true;
+        }
+
+        // Sonradan eklenen ayarlar: PLC'de henüz yoksa null (kutu "—"),
+        // sayfanın diğer değerleri okunmaya devam eder. Okunamayan tag 10 s
+        // denenmez (her turda boşa istek gitmesin); uyarı bir kez loglanır.
+        private static readonly TimeSpan MissingRetry = TimeSpan.FromSeconds(10);
+        private readonly Dictionary<string, DateTime> _missingTags = new Dictionary<string, DateTime>();
+
+        private double? TryReadReal(string tag)
+        {
+            lock (_missingTags)
+            {
+                if (_missingTags.TryGetValue(tag, out DateTime failedAt)
+                    && DateTime.UtcNow - failedAt < MissingRetry)
+                    return null;
+            }
+
+            try
+            {
+                double v = _plc.ReadRealTag(tag);
+
+                lock (_missingTags)
+                    _missingTags.Remove(tag);
+
+                return v;
+            }
+            catch (Exception ex)
+            {
+                bool first;
+
+                lock (_missingTags)
+                {
+                    first = !_missingTags.ContainsKey(tag);
+                    _missingTags[tag] = DateTime.UtcNow;
+                }
+
+                if (first)
+                    AppLogger.Warn($"Giriş Çıkış Bomse sayfası: {tag} okunamadı: {ex.Message}");
+
+                return null;
+            }
         }
 
         private void OnReadError(Exception ex)
@@ -122,6 +170,7 @@ namespace IzostatikTabakKenarSilme.Pages
             ShowField(GirisOffsetField, null);
             ShowField(CikisOffsetField, null);
             ShowField(GirisTabakGecikmeField, null);
+            ShowField(DayamaHavadaField, null);
             GirisAktPozField.SetValue(null);
             CikisAktPozField.SetValue(null);
 

@@ -99,6 +99,9 @@
         // Sensör (I_Cikis_Konv_Tabak_Var) tabağı gördükten sonra bu kadar beklenir,
         // tabak dayamaya kadar gider; PLC'de TON → GirisTabakVar. 0: gecikme yok.
         public const string GirisTabakGecikme = "HMI_GirisTabak_Gecikme"; // REAL, s
+        // Tabak alındıktan sonra dayama bu kadar havada kalır, bant dönerken
+        // kalan kırıntılar dökülür, sonra dayama iner.
+        public const string DayamaHavadaSure = "HMI_Dayama_Havada_T";     // REAL, s
         public const string CikisBomseAktPoz = "HMI_Bomse[8].Akt_Poz";    // REAL, °, gösterge
         // Basılı tutma (jog: bas TRUE, bırak FALSE)
         public const string GirisBomseIleri = "HMI_Bomse[1].JogP";

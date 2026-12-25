@@ -18,8 +18,9 @@ namespace IzostatikTabakKenarSilme.Services.Recete
         private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
 
         public ReceteParam(string group, string label, string tag, ReceteParamType type,
-            string unit = "", int decimals = 0, double min = 0, double max = 9999)
+            string unit = "", int decimals = 0, double min = 0, double max = 9999, bool allowZero = false)
         {
+            AllowZero = allowZero;
             Group = group;
             Label = label;
             Tag = tag;
@@ -39,13 +40,19 @@ namespace IzostatikTabakKenarSilme.Services.Recete
         public double Min { get; }
         public double Max { get; }
 
+        // 0 da geçerli (ayar kapalı); Min/Max yalnız 0 dışı değerler için.
+        public bool AllowZero { get; }
+
         // BOOL: 0 / 1
         public bool InRange(double v)
         {
             if (double.IsNaN(v) || double.IsInfinity(v))
                 return false;
 
-            return Type == ReceteParamType.Bool ? (v == 0 || v == 1) : (v >= Min && v <= Max);
+            if (Type == ReceteParamType.Bool)
+                return v == 0 || v == 1;
+
+            return (AllowZero && v == 0) || (v >= Min && v <= Max);
         }
 
         public string Format(double? v)
@@ -157,10 +164,11 @@ namespace IzostatikTabakKenarSilme.Services.Recete
             string modIvme, ReceteParamType modIvmeType, string dokunmaAci = null)
         {
             list.Add(new ReceteParam(g, "Bomse Başlama Pos", basPoz, ReceteParamType.Real, "°", 1, 0, 360));
+            // Sınırlar ayar sayfasındakilerle aynı (BomseIstasyonPage.xaml)
             if (dokunmaAci != null)
-                list.Add(new ReceteParam(g, "Dokunma Açısı", dokunmaAci, ReceteParamType.Real, "°", 1, 0, 360));
-            list.Add(new ReceteParam(g, "Bitiş Ek Açı", bitisAci, ReceteParamType.Real, "°", 1, 0, 360));
-            list.Add(new ReceteParam(g, "Modül Geri Çekilme Açısı", geriCekilme, ReceteParamType.Real, "°", 1, 0, 360));
+                list.Add(new ReceteParam(g, "Yaklaşma Açısı", dokunmaAci, ReceteParamType.Real, "°", 1, 20, 180, allowZero: true));
+            list.Add(new ReceteParam(g, "Bitiş Ek Açı", bitisAci, ReceteParamType.Real, "°", 1, 5, 180));
+            list.Add(new ReceteParam(g, "Modül Geri Çekilme Açısı", geriCekilme, ReceteParamType.Real, "°", 1, 20, 360, allowZero: true));
             list.Add(new ReceteParam(g, "Tur Süresi", turSure, ReceteParamType.Real, "s", 1, 0, 9999));
             list.Add(new ReceteParam(g, "Tur Sayısı", turSayi, ReceteParamType.Int, "adet", 0, 0, 9999));
             list.Add(new ReceteParam(g, "Bomse Geri Yön", bomseYon, ReceteParamType.Bool));

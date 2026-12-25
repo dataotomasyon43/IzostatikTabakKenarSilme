@@ -19,6 +19,9 @@ namespace IzostatikTabakKenarSilme.Windows
 
         private readonly double _min;
         private readonly double _max;
+
+        // 0 da kabul edilir (ayar kapalı), aralık yalnız 0 dışı değerler için.
+        private readonly bool _allowZero;
         private readonly int _decimals;
         private readonly string _unit;
 
@@ -30,10 +33,11 @@ namespace IzostatikTabakKenarSilme.Windows
         public double? Result { get; private set; }
 
         private NumericKeypadWindow(string title, string unit, double? current,
-            double min, double max, int decimals)
+            double min, double max, int decimals, bool allowZero)
         {
             _min = min;
             _max = max;
+            _allowZero = allowZero;
             _decimals = Math.Max(0, decimals);
             _unit = unit ?? string.Empty;
 
@@ -58,9 +62,9 @@ namespace IzostatikTabakKenarSilme.Windows
         /// Klavyeyi açar; girilen değeri (ya da iptalde null) döndürür.
         /// </summary>
         public static double? Ask(Window owner, string title, string unit, double? current,
-            double min, double max, int decimals)
+            double min, double max, int decimals, bool allowZero = false)
         {
-            var window = new NumericKeypadWindow(title, unit, current, min, max, decimals);
+            var window = new NumericKeypadWindow(title, unit, current, min, max, decimals, allowZero);
 
             if (owner != null && owner.IsVisible)
                 window.Owner = owner;
@@ -201,7 +205,7 @@ namespace IzostatikTabakKenarSilme.Windows
 
         private void ShowRange()
         {
-            HintText.Text = $"Aralık: {Format(_min)} – {Format(_max)} {_unit}".TrimEnd();
+            HintText.Text = $"Aralık: {RangeText()}";
             HintText.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryText");
         }
 
@@ -209,12 +213,12 @@ namespace IzostatikTabakKenarSilme.Windows
         {
             ValueText.Text = _text.Length == 0 ? "0" : _text;
 
-            bool ok = TryParse(out double value) && value >= _min && value <= _max;
+            bool ok = TryParse(out double value) && InRange(value);
             OkButton.IsEnabled = ok;
 
-            if (_text.Length > 0 && TryParse(out value) && (value < _min || value > _max))
+            if (_text.Length > 0 && TryParse(out value) && !InRange(value))
             {
-                HintText.Text = $"Aralık dışında: {Format(_min)} – {Format(_max)} {_unit}".TrimEnd();
+                HintText.Text = $"Aralık dışında: {RangeText()}";
                 HintText.SetResourceReference(TextBlock.ForegroundProperty, "ErrorColor");
             }
             else
@@ -231,7 +235,18 @@ namespace IzostatikTabakKenarSilme.Windows
 
         private bool TryGetValue(out double value)
         {
-            return TryParse(out value) && value >= _min && value <= _max;
+            return TryParse(out value) && InRange(value);
+        }
+
+        private bool InRange(double value)
+        {
+            return (_allowZero && value == 0) || (value >= _min && value <= _max);
+        }
+
+        private string RangeText()
+        {
+            string range = $"{Format(_min)} – {Format(_max)} {_unit}".TrimEnd();
+            return _allowZero ? $"0 (kapalı) veya {range}" : range;
         }
     }
 }

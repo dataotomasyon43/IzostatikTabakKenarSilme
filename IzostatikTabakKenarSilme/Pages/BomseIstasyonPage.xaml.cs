@@ -25,7 +25,7 @@ namespace IzostatikTabakKenarSilme.Pages
 
         // Bomse
         public string BomseBasPoz;      // REAL, °
-        public string DokunmaAci;       // REAL, ° (yoksa satır gizlenir)
+        public string DokunmaAci;       // REAL, ° yaklaşma açısı, 0 kapalı (yoksa satır gizlenir)
         public string BomseAktPoz;      // REAL, °, gösterge
         public string BitisAci;         // REAL, °
         public string GeriCekilmeAci;   // REAL, °

@@ -76,6 +76,15 @@ namespace IzostatikTabakKenarSilme
         private string _lastMachineStateText;
         private bool? _systemStatusReadOk;     // sistem hata durumu okuması (log tekrarlanmasın)  // son loglanan makine durumu metni
 
+        // Alt çubuk mesajı: bir süre görünür, sonra makinenin o anki durumuna
+        // ("Bağlı · Hazır" gibi) döner. Eski bir kırmızı mesaj ekranda kalıp
+        // "arıza var" sanılmasın diye. Hata mesajları daha uzun kalır.
+        private static readonly TimeSpan MessageInfoDuration = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan MessageErrorDuration = TimeSpan.FromSeconds(30);
+        private DateTime _messageExpiresAt = DateTime.MaxValue;
+        private bool _messageIsIdle;
+        private int _lastAlarmCount;
+
         // Üst paneldeki saat / tarih (saniyede bir).
         private readonly DispatcherTimer _clockTimer =
             new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -226,7 +235,11 @@ namespace IzostatikTabakKenarSilme
             ApplyWindowMode();
 
             _alarmTickerTimer.Tick += (s, e) => UpdateAlarmTicker(advance: true);
-            _clockTimer.Tick += (s, e) => UpdateClock();
+            _clockTimer.Tick += (s, e) =>
+            {
+                UpdateClock();
+                UpdateIdleMessage();
+            };
 
             // Frame, nesneyle açılan her sayfayı geri gitme geçmişinde
             // tutar. Geri gitme kullanılmadığı ve HMI günlerce açık kaldığı
@@ -625,6 +638,13 @@ namespace IzostatikTabakKenarSilme
             _alarmReadOk = true;
 
             int raised = _alarmService.Update(alarms);
+            int count = _alarmService.ActiveAlarms.Count;
+
+            // Bütün arızalar gidince "yeni alarm" mesajı ekranda kalmasın.
+            if (count == 0 && _lastAlarmCount > 0)
+                ShowSystemMessage("Arızalar giderildi.", isError: false);
+
+            _lastAlarmCount = count;
 
             // Yeni alarm geldiyse pencere açılır (kapatılmışsa yeniden).
             if (raised > 0)
@@ -1436,6 +1456,50 @@ namespace IzostatikTabakKenarSilme
             StatusBarMessageText.SetResourceReference(
                 TextBlock.ForegroundProperty,
                 isError ? "ErrorColor" : "SecondaryText");
+
+            _messageIsIdle = false;
+            _messageExpiresAt = DateTime.UtcNow + (isError ? MessageErrorDuration : MessageInfoDuration);
+        }
+
+        // Mesajın süresi dolunca (saniyede bir, saat zamanlayıcısından)
+        // yerine o anki durum yazılır; durum değişirse güncellenir.
+        // Ayrıntılar log dosyasında ve arıza geçmişinde kalır.
+        private void UpdateIdleMessage()
+        {
+            if (!_messageIsIdle && DateTime.UtcNow < _messageExpiresAt)
+                return;
+
+            string text;
+            string color;
+
+            if (_plcConnected == null)
+            {
+                text = "PLC bağlantısı bekleniyor";
+                color = "WarningColor";
+            }
+            else if (_plcConnected == false)
+            {
+                text = "PLC bağlantısı yok";
+                color = "ErrorColor";
+            }
+            else if (_alarmService.ActiveAlarms.Count > 0)
+            {
+                text = "Arıza var";
+                color = "ErrorColor";
+            }
+            else
+            {
+                text = _autoCycle == true ? "Bağlı · Çalışıyor" : "Bağlı · Hazır";
+                color = "SecondaryText";
+            }
+
+            if (_messageIsIdle && StatusBarMessageText.Text == text)
+                return;
+
+            _messageIsIdle = true;
+            StatusBarMessageText.Text = text;
+            StatusBarMessageText.ToolTip = null;
+            StatusBarMessageText.SetResourceReference(TextBlock.ForegroundProperty, color);
         }
 
         // libplctag durum kodlarını operatörün anlayacağı metne çevirir.

@@ -65,6 +65,10 @@ namespace IzostatikTabakKenarSilme
 
         // Son bilinen durum; yalnızca değişimlerde loglamak için.
         private bool? _plcConnected;
+
+        // Yaşam sinyali için bağlantı durumu (zamanlayıcı iş parçacığından okunur).
+        private volatile bool _heartbeatConnected;
+        private HmiHeartbeat _heartbeat;
         private short? _lastMode;
         private bool? _alarmReadOk;
         private bool? _autoCycle;          // null: okunamadı / bilinmiyor
@@ -248,6 +252,9 @@ namespace IzostatikTabakKenarSilme
 
             StartNetworkUpdate();
 
+            _heartbeat = new HmiHeartbeat(_plcService, _commands, () => _heartbeatConnected);
+            _heartbeat.Start();
+
             _ = PollPlcAsync(_pollCts.Token);
         }
 
@@ -263,6 +270,7 @@ namespace IzostatikTabakKenarSilme
             _alarmTickerTimer.Stop();
             _foregroundGuardTimer?.Stop();
             _pollCts.Cancel();
+            _heartbeat?.Dispose();
 
             StopEzSwitch();
 
@@ -721,6 +729,7 @@ namespace IzostatikTabakKenarSilme
             HighlightModeButton(mode);
 
             SetFooterPlcStatus($"PLC {_plcService.IpAddress}  ·  Bağlı", "OkColor", "SecondaryText");
+            _heartbeatConnected = true;
 
             // Yalnızca durum değiştiğinde logla; her 500 ms'de değil.
             if (_plcConnected != true)
@@ -752,6 +761,7 @@ namespace IzostatikTabakKenarSilme
             _autoCycle = null;
 
             SetFooterPlcStatus($"PLC {_plcService.IpAddress}  ·  Bağlantı yok", "ErrorColor", "ErrorColor");
+            _heartbeatConnected = false;
 
             // Yalnızca durum değiştiğinde logla; bağlantı yokken her
             // denemede aynı hata dosyaya yazılmaz.

@@ -7,6 +7,10 @@
         // INT — 0 Kapalı, 1 Güvenli Mod, 2 Manuel Mod, 3 Otomatik Mod
         public const string Mode = "Mode";
 
+        // HMI yaşam sinyali (INT): her 500 ms artırılır (HmiHeartbeat). PLC 3 s
+        // değişmediğini görürse basılı tutma bitlerini FALSE yapar.
+        public const string HmiHeartbeat = "HMI_Heartbeat";
+
         // BOOL — makine çalışıyor (otomatik çevrim aktif)
         public const string AutoCycle = "AutoCycle";
 

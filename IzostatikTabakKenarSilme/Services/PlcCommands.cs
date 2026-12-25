@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -9,7 +10,9 @@ namespace IzostatikTabakKenarSilme.Services
     // yazmalarının sırası hiçbir zaman karışmaz.
     //
     // Bu sınıf yalnızca operatörün açık bir eylemiyle (ekran butonu,
-    // ışıklı buton) çağrılır; kendiliğinden hiçbir şey yazmaz.
+    // ışıklı buton) çağrılır; kendiliğinden hiçbir şey yazmaz. Tek istisna:
+    // operatör bıraktığı hâlde FALSE yazılamamış bitler, bağlantı dönünce
+    // yeniden FALSE yazılır (FlushPendingReleases, güvenli yön).
     // Dönen Task'ler hata durumunda istisna fırlatır; çağıran yakalar.
     public sealed class PlcCommands
     {
@@ -17,6 +20,11 @@ namespace IzostatikTabakKenarSilme.Services
 
         private readonly PlcService _plc;
         private readonly PlcWriteQueue _queue;
+
+        // Bırakılırken FALSE yazılamamış basılı tutma bitleri: bağlantı
+        // dönünce (HmiHeartbeat yazabildiğinde) yeniden FALSE gönderilir.
+        // Aynı bite yeniden basılırsa listeden çıkar.
+        private readonly HashSet<string> _pendingReleases = new HashSet<string>();
 
         public PlcCommands(PlcService plc, PlcWriteQueue queue)
         {
@@ -39,6 +47,7 @@ namespace IzostatikTabakKenarSilme.Services
         {
             return _queue.Enqueue(() =>
             {
+                ClearPending(PlcTags.Reset);
                 _plc.WriteIntTag(PlcTags.Mode, MachineModes.Guvenli);
                 _plc.WriteBoolTag(PlcTags.Reset, true);
             });
@@ -55,7 +64,7 @@ namespace IzostatikTabakKenarSilme.Services
 
         public Task PressStartAsync()
         {
-            return _queue.Enqueue(() => _plc.WriteBoolTag(PlcTags.Start, true));
+            return PressAsync(PlcTags.Start);
         }
 
         public Task ReleaseStartAsync()
@@ -65,7 +74,7 @@ namespace IzostatikTabakKenarSilme.Services
 
         public Task PressStopAsync()
         {
-            return _queue.Enqueue(() => _plc.WriteBoolTag(PlcTags.Stop, true));
+            return PressAsync(PlcTags.Stop);
         }
 
         public Task ReleaseStopAsync()
@@ -77,7 +86,7 @@ namespace IzostatikTabakKenarSilme.Services
 
         public Task PressShiftResetAsync()
         {
-            return _queue.Enqueue(() => _plc.WriteBoolTag(PlcTags.VardiyaReset, true));
+            return PressAsync(PlcTags.VardiyaReset);
         }
 
         public Task ReleaseShiftResetAsync()
@@ -131,7 +140,16 @@ namespace IzostatikTabakKenarSilme.Services
         // başarısız olursa tekrar denenir).
         public Task PressMomentaryAsync(string tag)
         {
-            return _queue.Enqueue(() => _plc.WriteBoolTag(tag, true));
+            return PressAsync(tag);
+        }
+
+        private Task PressAsync(string tag)
+        {
+            return _queue.Enqueue(() =>
+            {
+                ClearPending(tag);
+                _plc.WriteBoolTag(tag, true);
+            });
         }
 
         public Task ReleaseMomentaryAsync(string tag)
@@ -151,6 +169,7 @@ namespace IzostatikTabakKenarSilme.Services
                     try
                     {
                         _plc.WriteBoolTag(tag, false);
+                        ClearPending(tag);
                         return;
                     }
                     catch (ObjectDisposedException)
@@ -165,8 +184,59 @@ namespace IzostatikTabakKenarSilme.Services
                     }
                 }
 
+                // PLC'de TRUE kalmış olabilir: bağlantı dönünce yeniden
+                // gönderilir (PLC tarafında da yaşam sinyali kesilince bu
+                // bitler FALSE yapılır).
+                lock (_pendingReleases)
+                    _pendingReleases.Add(tag);
+
+                AppLogger.Warn($"{tag} = FALSE yazılamadı; bağlantı dönünce yeniden gönderilecek.");
                 throw last;
             });
+        }
+
+        private void ClearPending(string tag)
+        {
+            lock (_pendingReleases)
+                _pendingReleases.Remove(tag);
+        }
+
+        /// <summary>
+        /// Bırakılırken FALSE yazılamamış bitleri kuyruk üzerinden yeniden
+        /// FALSE yazar (HmiHeartbeat, PLC'ye yazabildiğinde çağırır). Kuyruk
+        /// sırası korunur: arada aynı bite yeniden basıldıysa yazılmaz.
+        /// </summary>
+        public void FlushPendingReleases()
+        {
+            string[] tags;
+
+            lock (_pendingReleases)
+            {
+                if (_pendingReleases.Count == 0)
+                    return;
+
+                tags = new string[_pendingReleases.Count];
+                _pendingReleases.CopyTo(tags);
+            }
+
+            foreach (string tag in tags)
+            {
+                Task t = _queue.Enqueue(() =>
+                {
+                    lock (_pendingReleases)
+                    {
+                        if (!_pendingReleases.Contains(tag))
+                            return;
+                    }
+
+                    _plc.WriteBoolTag(tag, false);
+                    ClearPending(tag);
+                    AppLogger.Info($"{tag} = FALSE bağlantı dönünce yazıldı.");
+                });
+
+                // Hata olursa liste korunur, sonraki yaşam sinyalinde yeniden denenir.
+                t.ContinueWith(x => { _ = x.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+            }
         }
     }
 }

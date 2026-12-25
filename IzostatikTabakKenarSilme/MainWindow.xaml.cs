@@ -1715,6 +1715,8 @@ namespace IzostatikTabakKenarSilme
                 ModIvme = PlcTags.Zim1ModIvme,
                 ModAktPoz = PlcTags.Zim1ModAktPoz,
                 ModBasPoz = PlcTags.Zim1ModBasPoz,
+                GeriPoz = PlcTags.Zim1GeriPoz,
+                GeriMesafe = PlcTags.ZimGeriMesafe,
                 Teach = PlcTags.Zim1Teach,
                 ModJogP = PlcTags.Zim1ModJogP,
                 ModJogN = PlcTags.Zim1ModJogN
@@ -1751,6 +1753,8 @@ namespace IzostatikTabakKenarSilme
                 ModIvme = PlcTags.Zim2ModIvme,
                 ModAktPoz = PlcTags.Zim2ModAktPoz,
                 ModBasPoz = PlcTags.Zim2ModBasPoz,
+                GeriPoz = PlcTags.Zim2GeriPoz,
+                GeriMesafe = PlcTags.ZimGeriMesafe,
                 Teach = PlcTags.Zim2Teach,
                 ModJogP = PlcTags.Zim2ModJogP,
                 ModJogN = PlcTags.Zim2ModJogN
@@ -1788,6 +1792,8 @@ namespace IzostatikTabakKenarSilme
                 ModIvmeIsReal = true, // PLC'de HMI_Sun1Mod_OtoIvme REAL
                 ModAktPoz = PlcTags.Sun1ModAktPoz,
                 ModBasPoz = PlcTags.Sun1ModBasPoz,
+                GeriPoz = PlcTags.Sun1GeriPoz,
+                GeriMesafe = PlcTags.SunGeriMesafe,
                 Teach = PlcTags.Sun1Teach,
                 ModJogP = PlcTags.Sun1ModJogP,
                 ModJogN = PlcTags.Sun1ModJogN
@@ -1824,6 +1830,8 @@ namespace IzostatikTabakKenarSilme
                 ModIvme = PlcTags.Sun2ModIvme,
                 ModAktPoz = PlcTags.Sun2ModAktPoz,
                 ModBasPoz = PlcTags.Sun2ModBasPoz,
+                GeriPoz = PlcTags.Sun2GeriPoz,
+                GeriMesafe = PlcTags.SunGeriMesafe,
                 Teach = PlcTags.Sun2Teach,
                 ModJogP = PlcTags.Sun2ModJogP,
                 ModJogN = PlcTags.Sun2ModJogN
@@ -1860,6 +1868,8 @@ namespace IzostatikTabakKenarSilme
                 ModIvme = PlcTags.Sun3ModIvme,
                 ModAktPoz = PlcTags.Sun3ModAktPoz,
                 ModBasPoz = PlcTags.Sun3ModBasPoz,
+                GeriPoz = PlcTags.Sun3GeriPoz,
+                GeriMesafe = PlcTags.SunGeriMesafe,
                 Teach = PlcTags.Sun3Teach,
                 ModJogP = PlcTags.Sun3ModJogP,
                 ModJogN = PlcTags.Sun3ModJogN

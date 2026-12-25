@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using IzostatikTabakKenarSilme.Controls;
 using IzostatikTabakKenarSilme.Services;
+using IzostatikTabakKenarSilme.Services.Tabak;
 
 namespace IzostatikTabakKenarSilme.Pages
 {
@@ -29,9 +30,6 @@ namespace IzostatikTabakKenarSilme.Pages
         private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
         private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
 
-        // Modül pozisyonu üst sınırı (Tabak Yükle ile aynı).
-        private const double MaxPosMm = 600.0;
-
         private sealed class Group
         {
             public string Title;
@@ -43,6 +41,19 @@ namespace IzostatikTabakKenarSilme.Pages
             public ParameterField KoseHizField, GeriMesafeField;
             public List<ParameterField> GeriPozFields = new List<ParameterField>();
             public TextBlock WarningText;
+
+            // Bu grubun geri mesafesini kullanan modüller ve son okunan
+            // başlama / kurs / yaklaşma değerleri (hareket sınırı kontrolü).
+            public List<ModulSinir.Modul> Moduller = new List<ModulSinir.Modul>();
+            public List<ModulDurum> Durum;
+        }
+
+        private sealed class ModulDurum
+        {
+            public string Name;
+            public double BasPoz;
+            public double Kurs;
+            public bool Yaklasma;
         }
 
         private sealed class Param
@@ -121,7 +132,10 @@ namespace IzostatikTabakKenarSilme.Pages
             };
 
             foreach (Group g in _groups)
+            {
+                g.Moduller = ModulSinir.Moduller.Where(m => m.GeriMesafeTag == g.GeriMesafe).ToList();
                 CardsPanel.Children.Add(BuildCard(g));
+            }
 
             BuildJogView();
             SelectView(jog: false);
@@ -428,7 +442,8 @@ namespace IzostatikTabakKenarSilme.Pages
                 g.KoselerHizli,
                 g.KoseHiz,
                 g.GeriMesafe,
-                GeriPoz = g.GeriPoz.Select(p => p.Value).ToList()
+                GeriPoz = g.GeriPoz.Select(p => p.Value).ToList(),
+                Moduller = g.Moduller.ToList()
             }).ToList();
 
             var data = await Task.Run(() => reads.Select(r => new
@@ -437,7 +452,14 @@ namespace IzostatikTabakKenarSilme.Pages
                 Koseler = _plc.ReadBoolTag(r.KoselerHizli),
                 KoseHiz = _plc.ReadRealTag(r.KoseHiz),
                 GeriMesafe = _plc.ReadRealTag(r.GeriMesafe),
-                GeriPoz = r.GeriPoz.Select(t => _plc.ReadRealTag(t)).ToList()
+                GeriPoz = r.GeriPoz.Select(t => _plc.ReadRealTag(t)).ToList(),
+                Moduller = r.Moduller.Select(m => new
+                {
+                    m.Name,
+                    BasPoz = (double)_plc.ReadRealTag(m.BasPozTag),
+                    GeriPoz = (double)_plc.ReadRealTag(m.GeriPozTag),
+                    Yaklasma = m.YaklasmaTag != null && TryReadPositive(m.YaklasmaTag)
+                }).ToList()
             }).ToList(), ct);
 
             if (ct.IsCancellationRequested)
@@ -453,17 +475,35 @@ namespace IzostatikTabakKenarSilme.Pages
                 ShowField(g.KoseHizField, d.KoseHiz);
                 ShowField(g.GeriMesafeField, d.GeriMesafe);
 
-                var over = new List<string>();
                 for (int j = 0; j < g.GeriPozFields.Count; j++)
-                {
                     g.GeriPozFields[j].SetValue(d.GeriPoz[j]);
-                    if (d.GeriPoz[j] > MaxPosMm)
-                        over.Add($"{g.GeriPoz[j].Key} {d.GeriPoz[j].ToString("0.0", Tr)}");
-                }
 
-                g.WarningText.Text = over.Count == 0
+                // Modül hareket sınırı: geri mesafe en fazla ne olabilir, şu an aşan var mı
+                double gm = d.GeriMesafe;
+                g.Durum = d.Moduller.Select(m => new ModulDurum
+                {
+                    Name = m.Name,
+                    BasPoz = m.BasPoz,
+                    Kurs = ModulSinir.Kurs(m.GeriPoz, m.BasPoz, gm),
+                    Yaklasma = m.Yaklasma
+                }).ToList();
+
+                double maxGm = g.Durum.Count == 0
+                    ? 100
+                    : g.Durum.Min(m => ModulSinir.MaxGeriMesafe(m.BasPoz, m.Kurs, m.Yaklasma));
+
+                g.GeriMesafeField.Max = Math.Max(0, Math.Min(100, Math.Floor(maxGm * 10) / 10));
+                g.GeriMesafeField.Note = $"{ModulSinir.Aciklama} Bu gruptaki modüllerin şu anki başlama pozisyonu ve form kursuyla" +
+                                         $" geri mesafe en fazla {ModulSinir.F(Math.Max(0, maxGm))} mm olabilir.";
+
+                List<string> errors = g.Durum
+                    .Select(m => ModulSinir.Kontrol(m.Name, m.BasPoz, m.Kurs, gm, m.Yaklasma))
+                    .Where(e => e != null)
+                    .ToList();
+
+                g.WarningText.Text = errors.Count == 0
                     ? string.Empty
-                    : $"⚠ {MaxPosMm:0} mm aşılıyor: {string.Join(", ", over)}";
+                    : "⚠ Modül hareket sınırı aşılıyor: " + string.Join("; ", errors);
             }
 
             if (_readOk == false)
@@ -548,9 +588,42 @@ namespace IzostatikTabakKenarSilme.Pages
 
         // ---------------- Yazma ----------------
 
+        // Yaklaşma açısı PLC'de yoksa (eski PLC programı) kapalı sayılır.
+        private bool TryReadPositive(string tag)
+        {
+            try
+            {
+                return _plc.ReadRealTag(tag) > 0;
+            }
+            catch (ObjectDisposedException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         private async void WriteParameter(Param param, double value)
         {
             ParameterField field = param.Field;
+
+            // Geri mesafe: gruptaki her modülün geri pozisyonu sınırda kalmalı.
+            Group owner = _groups.FirstOrDefault(g => g.GeriMesafeField == field);
+            if (owner?.Durum != null)
+            {
+                string invalid = owner.Durum
+                    .Select(m => ModulSinir.Kontrol(m.Name, m.BasPoz, m.Kurs, value, m.Yaklasma))
+                    .FirstOrDefault(e => e != null);
+
+                if (invalid != null)
+                {
+                    AppLogger.Warn($"Servo {param.Group}: {field.Label} = {value.ToString("F" + field.Decimals, Tr)} yazılmadı: {invalid}");
+                    ShowStatus($"Yazılmadı ({param.Group} {field.Label}): {invalid}", isError: true);
+                    return;
+                }
+            }
             string unit = " " + field.Unit;
             string oldText = field.Value.HasValue ? field.Value.Value.ToString("F" + field.Decimals, Tr) : "—";
             string newText = value.ToString("F" + field.Decimals, Tr);

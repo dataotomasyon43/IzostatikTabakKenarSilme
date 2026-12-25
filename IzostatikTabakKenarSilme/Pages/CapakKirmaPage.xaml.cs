@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using IzostatikTabakKenarSilme.Controls;
 using IzostatikTabakKenarSilme.Services;
+using IzostatikTabakKenarSilme.Services.Tabak;
 
 namespace IzostatikTabakKenarSilme.Pages
 {
@@ -116,7 +117,9 @@ namespace IzostatikTabakKenarSilme.Pages
                     .ToList(),
                 BomseAkt = _plc.ReadRealTag(PlcTags.CpkBomseAktPoz),
                 ModAkt = _plc.ReadRealTag(PlcTags.CpkModAktPoz),
-                GeriYon = _plc.ReadBoolTag(PlcTags.CpkBomseGeriYon)
+                GeriYon = _plc.ReadBoolTag(PlcTags.CpkBomseGeriYon),
+                GeriPoz = _plc.ReadRealTag(PlcTags.CpkGeriPoz),
+                GeriMesafe = _plc.ReadRealTag(PlcTags.CpkGeriMesafe)
             }, ct);
 
             if (ct.IsCancellationRequested)
@@ -128,6 +131,10 @@ namespace IzostatikTabakKenarSilme.Pages
             BomseAktPozField.SetValue(d.BomseAkt);
             ModAktPozField.SetValue(d.ModAkt);
             GeriYonButton.SetState(d.GeriYon);
+
+            _geriPoz = d.GeriPoz;
+            _geriMesafe = d.GeriMesafe;
+            UpdateModulSinir();
 
             SetPushEnabled(true);
 
@@ -202,6 +209,10 @@ namespace IzostatikTabakKenarSilme.Pages
             ModAktPozField.SetValue(null);
             GeriYonButton.SetState(null);
 
+            _geriPoz = null;
+            _geriMesafe = null;
+            UpdateModulSinir();
+
             // Basılıysa HoldButton "bırakıldı" verir (FALSE yazılır).
             SetPushEnabled(false);
         }
@@ -218,11 +229,70 @@ namespace IzostatikTabakKenarSilme.Pages
                 field.SetValue(value);
         }
 
+        // ---------------- Modül hareket sınırı ----------------
+
+        private const string ModulAdi = "Çapak Kırma";
+        private double? _geriPoz;      // PLC: başlama + kurs + geri mesafe
+        private double? _geriMesafe;
+
+        private double? Kurs()
+        {
+            if (!_geriPoz.HasValue || !_geriMesafe.HasValue || !ModBasPozField.Value.HasValue)
+                return null;
+
+            return ModulSinir.Kurs(_geriPoz.Value, ModBasPozField.Value.Value, _geriMesafe.Value);
+        }
+
+        private void UpdateModulSinir()
+        {
+            double? kurs = Kurs();
+
+            if (!kurs.HasValue)
+            {
+                ModulSinirText.Visibility = Visibility.Collapsed;
+                ModBasPozField.Min = 0;
+                ModBasPozField.Max = 9999;
+                ModBasPozField.Note = null;
+                return;
+            }
+
+            double k = kurs.Value, gm = _geriMesafe.Value, bas = ModBasPozField.Value.Value;
+            double maxBas = ModulSinir.MaxBasPoz(k, gm, false);
+
+            ModBasPozField.Min = ModulSinir.MinPosMm;
+            ModBasPozField.Max = Math.Max(ModulSinir.MinPosMm, Math.Floor(maxBas * 100) / 100);
+            ModBasPozField.Note = $"{ModulSinir.Aciklama} Şu an kurs {ModulSinir.F(k)} mm, geri mesafe {ModulSinir.F(gm)} mm" +
+                                  $" → başlama en fazla {ModulSinir.F(maxBas)} mm.";
+
+            string err = ModulSinir.Kontrol(ModulAdi, bas, k, gm, false);
+
+            ModulSinirText.Text = err == null
+                ? $"Sınır {ModulSinir.F(ModulSinir.MinPosMm, 0)}–{ModulSinir.F(ModulSinir.MaxPosMm, 0)} mm · kurs {ModulSinir.F(k)} · geri mesafe {ModulSinir.F(gm)} · geri poz {ModulSinir.F(bas + k + gm)} mm"
+                : "⚠ " + err;
+            ModulSinirText.SetResourceReference(TextBlock.ForegroundProperty, err == null ? "SecondaryText" : "ErrorColor");
+            ModulSinirText.Visibility = Visibility.Visible;
+        }
+
         // ---------------- Parametre yazma ----------------
 
         private async void WriteParameter(Param param, double value)
         {
             ParameterField field = param.Field;
+
+            if (field == ModBasPozField)
+            {
+                double? kurs = Kurs();
+                string invalid = kurs.HasValue
+                    ? ModulSinir.Kontrol(ModulAdi, value, kurs.Value, _geriMesafe.Value, false)
+                    : null;
+
+                if (invalid != null)
+                {
+                    AppLogger.Warn($"{ModulAdi}: {field.Label} = {value.ToString("F" + field.Decimals, Tr)} yazılmadı: {invalid}");
+                    ShowStatus($"Yazılmadı ({field.Label}): {invalid}. Başlama pozisyonunu ya da geri mesafeyi azaltın.", isError: true);
+                    return;
+                }
+            }
             string unit = string.IsNullOrEmpty(field.Unit) ? string.Empty : " " + field.Unit;
             string oldText = field.Value.HasValue ? field.Value.Value.ToString("F" + field.Decimals, Tr) : "—";
             string newText = value.ToString("F" + field.Decimals, Tr);

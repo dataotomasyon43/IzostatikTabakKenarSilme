@@ -474,8 +474,8 @@ namespace IzostatikTabakKenarSilme.Pages
                     reason = "Tabak formu okunuyor / okunamadı";
                 else if (_formProfile != null && !_formProfile.IsValid)
                     reason = "Reçetenin tabak formu geçersiz";
-                else if (_formProfile != null && ReceteLoader.CheckModules(_selected, _formProfile).Any(m => !m.Ok))
-                    reason = "Mekanik sınır aşılıyor (400-600 mm)";
+                else if (_formProfile != null && !ReceteLoader.PlanModules(_selected, _formProfile).Ok)
+                    reason = $"Modül hareket sınırı aşılıyor ({ModulSinir.F(ModulSinir.MinPosMm, 0)}–{ModulSinir.F(ModulSinir.MaxPosMm, 0)} mm): TEACH ile başlama pozisyonu içeri alınmalı";
                 else
                     reason = _loader.CheckPreconditions();
             }

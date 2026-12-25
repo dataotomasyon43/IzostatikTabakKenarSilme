@@ -156,6 +156,11 @@
                                                 Description="Çapak Kırma Başlama Poz Teach"
                                                 Style="{StaticResource PushButtonStyle}"/>
                     </Grid>
+
+                    <!-- Modül hareket sınırı: başlama + kurs + geri mesafe (ModulSinir) -->
+                    <TextBlock x:Name="ModulSinirText" FontSize="12" Margin="0,4,0,0"
+                               TextWrapping="Wrap" Visibility="Collapsed"
+                               Foreground="{DynamicResource SecondaryText}"/>
                 </StackPanel>
             </Border>
 

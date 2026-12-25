@@ -33,7 +33,7 @@ namespace IzostatikTabakKenarSilme.Windows
         public double? Result { get; private set; }
 
         private NumericKeypadWindow(string title, string unit, double? current,
-            double min, double max, int decimals, bool allowZero)
+            double min, double max, int decimals, bool allowZero, string note)
         {
             _min = min;
             _max = max;
@@ -44,6 +44,12 @@ namespace IzostatikTabakKenarSilme.Windows
             InitializeComponent();
 
             TitleText.Text = title;
+
+            if (!string.IsNullOrEmpty(note))
+            {
+                NoteText.Text = note;
+                NoteText.Visibility = Visibility.Visible;
+            }
             UnitText.Text = _unit;
             DecimalButton.IsEnabled = _decimals > 0;
 
@@ -62,9 +68,9 @@ namespace IzostatikTabakKenarSilme.Windows
         /// Klavyeyi açar; girilen değeri (ya da iptalde null) döndürür.
         /// </summary>
         public static double? Ask(Window owner, string title, string unit, double? current,
-            double min, double max, int decimals, bool allowZero = false)
+            double min, double max, int decimals, bool allowZero = false, string note = null)
         {
-            var window = new NumericKeypadWindow(title, unit, current, min, max, decimals, allowZero);
+            var window = new NumericKeypadWindow(title, unit, current, min, max, decimals, allowZero, note);
 
             if (owner != null && owner.IsVisible)
                 window.Owner = owner;

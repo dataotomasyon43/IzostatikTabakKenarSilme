@@ -22,7 +22,7 @@ namespace IzostatikTabakKenarSilme.Pages
     ///   klasörüne kopyalanır ve listelenir; SİL kaldırır.
     /// - Listeden seçilen form okunur, 360° profil hesaplanır (arka planda),
     ///   kontur düzlemde ve profil açıya göre çizilir.
-    /// - PLC bağlıysa modül başlama pozisyonları okunur ve 400-600 mm
+    /// - PLC bağlıysa modül başlama pozisyonları okunur ve 350-650 mm
     ///   kontrolü gösterilir.
     /// - PLC'YE YÜKLE: onay sonrası TabakUploader (Rec1..6 + el sıkışma).
     /// Yükleme makineyi hareket ettirmez; yalnızca Güvenli/Manuel modda ve
@@ -439,12 +439,16 @@ namespace IzostatikTabakKenarSilme.Pages
             else
                 reason = _uploader.CheckPreconditions();
 
+            ModulSinir.Plan plan = _uploader.LastPlan;
+
             if (reason == null)
             {
                 if (_modules == null)
                     reason = "Modül pozisyonları okunamadı";
+                else if (plan != null && !plan.Ok)
+                    reason = "Modül hareket sınırı aşılıyor: " + plan.Engel;
                 else if (_modules.Any(m => !m.Ok))
-                    reason = "Mekanik sınır aşılıyor";
+                    reason = "Modül hareket sınırı aşılıyor (başlama + kurs + geri mesafe)";
             }
 
             UploadButton.IsEnabled = reason == null;
@@ -452,7 +456,10 @@ namespace IzostatikTabakKenarSilme.Pages
             if (keepVerdict)
                 return;
 
-            if (reason == null)
+            if (reason == null && plan != null && plan.Degisiklikler.Count > 0)
+                SetVerdict("✔ Yüklenebilir. Modül sınırı için yüklemede düzeltilecek: " +
+                           string.Join("; ", plan.Degisiklikler), "WarningColor");
+            else if (reason == null)
                 SetVerdict("✔ Profil geçerli, yüklenebilir", "OkColor");
             else
                 SetVerdict(reason, _selected == null ? "SecondaryText" : "WarningColor");

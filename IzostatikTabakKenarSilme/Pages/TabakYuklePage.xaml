@@ -286,7 +286,7 @@
                         <TextBlock Grid.Row="4" Grid.Column="1" x:Name="StrokeText" Text="—" Style="{StaticResource StatValueStyle}"/>
                     </Grid>
 
-                    <TextBlock Grid.Row="2" Text="MODÜL POZİSYONU (400–600 mm)"
+                    <TextBlock Grid.Row="2" Text="MODÜL POZİSYONU (sınır 350–650 mm)"
                                Style="{StaticResource CardTitleStyle}" Margin="0,10,0,4"/>
 
                     <!-- Modül: başlama → en fazla pozisyon -->

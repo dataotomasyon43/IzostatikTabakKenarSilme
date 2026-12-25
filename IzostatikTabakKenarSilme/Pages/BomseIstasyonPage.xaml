@@ -172,6 +172,12 @@
                                                 Content="TEACH"
                                                 Style="{StaticResource PushButtonStyle}"/>
                     </Grid>
+
+                    <!-- Modül hareket sınırı: başlama + kurs + geri mesafe (ModulSinir).
+                         Sınır aşılırsa kırmızı uyarı. -->
+                    <TextBlock x:Name="ModulSinirText" FontSize="12" Margin="0,4,0,0"
+                               TextWrapping="Wrap" Visibility="Collapsed"
+                               Foreground="{DynamicResource SecondaryText}"/>
                 </StackPanel>
             </Border>
 

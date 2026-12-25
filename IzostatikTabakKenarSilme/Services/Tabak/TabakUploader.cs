@@ -76,15 +76,49 @@ namespace IzostatikTabakKenarSilme.Services.Tabak
             return null;
         }
 
-        /// <summary>Modül başlama pozisyonlarını okuyup sınır kontrolü yapar.</summary>
+        /// <summary>Son CheckModulesAsync'te hesaplanan otomatik düzeltme.</summary>
+        public ModulSinir.Plan LastPlan { get; private set; }
+
+        /// <summary>
+        /// Modül başlama pozisyonu, geri mesafe ve yaklaşma açısını PLC'den
+        /// okur; sınır aşılıyorsa yüklemede yapılacak düzeltmeyi (LastPlan)
+        /// hesaplar ve modülleri düzeltme sonrası değerlerle kontrol eder.
+        /// </summary>
         public async Task<List<TabakRecipe.ModuleCheck>> CheckModulesAsync(TabakProfile profile)
         {
-            List<double> starts = await Task.Run(() =>
-                TabakRecipe.Modules.Select(m => (double)_plc.ReadRealTag(m.StartPosTag)).ToList());
+            List<ModulSinir.Girdi> girdiler = await Task.Run(() => ModulSinir.Moduller.Select(m => new ModulSinir.Girdi
+            {
+                Modul = m,
+                BasPoz = _plc.ReadRealTag(m.BasPozTag),
+                GeriMesafe = _plc.ReadRealTag(m.GeriMesafeTag),
+                Yaklasma = m.YaklasmaTag != null ? TryReadReal(m.YaklasmaTag) : 0
+            }).ToList());
 
-            return TabakRecipe.Modules
-                .Select((m, i) => TabakRecipe.Check(profile, m.Name, starts[i]))
+            ModulSinir.Plan plan = ModulSinir.Planla(profile.RMax - profile.RMin, girdiler);
+            LastPlan = plan;
+
+            return girdiler
+                .Select(g => TabakRecipe.Check(profile, g.Modul.Name, g.BasPoz,
+                    plan.Deger(g.Modul.GeriMesafeTag, g.GeriMesafe),
+                    plan.Deger(g.Modul.YaklasmaTag, g.Yaklasma) > 0))
                 .ToList();
+        }
+
+        // Yaklaşma açısı PLC'de yoksa (eski PLC programı) kapalı (0) sayılır.
+        private double TryReadReal(string tag)
+        {
+            try
+            {
+                return _plc.ReadRealTag(tag);
+            }
+            catch (ObjectDisposedException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
         }
 
         /// <summary>UI thread'inden çağrılır; progress UI thread'ine raporlar.</summary>
@@ -103,11 +137,42 @@ namespace IzostatikTabakKenarSilme.Services.Tabak
             progress?.Report("Modül başlama pozisyonları okunuyor...");
             result.Modules = await CheckModulesAsync(profile);
 
+            ModulSinir.Plan plan = LastPlan;
+
+            if (!plan.Ok)
+            {
+                return Fail(result, $"Modül hareket sınırı aşılıyor ({ModulSinir.F(ModulSinir.MinPosMm, 0)}–{ModulSinir.F(ModulSinir.MaxPosMm, 0)} mm): " +
+                    plan.Engel);
+            }
+
+            // Düzeltme sonrası da aşan kalmamalı (güvenlik)
             var bad = result.Modules.Where(m => !m.Ok).ToList();
             if (bad.Count > 0)
             {
-                return Fail(result, "Mekanik sınır aşılıyor (400-600 mm): " +
+                return Fail(result, $"Modül hareket sınırı aşılıyor ({ModulSinir.F(ModulSinir.MinPosMm, 0)}–{ModulSinir.F(ModulSinir.MaxPosMm, 0)} mm): " +
                     string.Join("; ", bad.Select(m => $"{m.Name}: {m.ViolationText(3)}")));
+            }
+
+            // 1b) Otomatik düzeltme: geri mesafe düşürülür / yaklaşma kapatılır
+            //     (başlama pozisyonuna dokunulmaz). Form yüklenmeden önce yazılır.
+            if (plan.Yazilacak.Count > 0)
+            {
+                try
+                {
+                    foreach (KeyValuePair<string, double> w in plan.Yazilacak)
+                    {
+                        progress?.Report($"Modül sınırı için düzeltiliyor: {w.Key} = {ModulSinir.F(w.Value)}");
+                        await _commands.WriteRealAsync(w.Key, (float)w.Value);
+                    }
+
+                    AppLogger.Info($"Tabak yükleme ({formName}): modül sınırı için otomatik düzeltme: " +
+                                   string.Join("; ", plan.Degisiklikler));
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Modül sınırı düzeltmesi yazılamadı ({formName})", ex);
+                    return Fail(result, "Modül sınırı düzeltmesi yazılamadı: " + ex.Message + ". Form yüklenmedi.");
+                }
             }
 
             // 2) Diziler
@@ -179,7 +244,10 @@ namespace IzostatikTabakKenarSilme.Services.Tabak
 
                 result.Success = true;
                 result.Message = $"{formName} PLC'ye yüklendi (Rmin {profile.RMin:0.00} mm, " +
-                                 $"Rmax {profile.RMax:0.00} mm, kurs {profile.RMax - profile.RMin:0.00} mm).";
+                                 $"Rmax {profile.RMax:0.00} mm, kurs {profile.RMax - profile.RMin:0.00} mm)." +
+                                 (plan.Degisiklikler.Count > 0
+                                     ? " Modül sınırı için düzeltildi: " + string.Join("; ", plan.Degisiklikler) + "."
+                                     : string.Empty);
                 AppLogger.Info("Tabak yüklendi: " + result.Message);
                 return result;
             }

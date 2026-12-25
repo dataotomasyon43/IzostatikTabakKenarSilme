@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using IzostatikTabakKenarSilme.Controls;
 using IzostatikTabakKenarSilme.Services;
+using IzostatikTabakKenarSilme.Services.Tabak;
 
 namespace IzostatikTabakKenarSilme.Pages
 {
@@ -48,6 +49,8 @@ namespace IzostatikTabakKenarSilme.Pages
         public bool ModIvmeIsReal;
         public string ModAktPoz;        // REAL, mm, gösterge
         public string ModBasPoz;        // REAL, mm
+        public string GeriPoz;          // REAL, mm, PLC hesaplar (başlama + kurs + geri mesafe)
+        public string GeriMesafe;       // REAL, mm (zımparalar / süngerler ortak)
         public string Teach;            // BOOL, basılı tutma
         public string ModJogP;          // BOOL, basılı tutma
         public string ModJogN;          // BOOL, basılı tutma
@@ -74,6 +77,9 @@ namespace IzostatikTabakKenarSilme.Pages
             public ParameterField Field;
             public string Tag;
             public bool IsInt;
+
+            // Yazmadan önce kontrol: hata metni ya da null (yazılabilir).
+            public Func<double, string> Validate;
         }
 
         private readonly PlcService _plc;
@@ -104,14 +110,22 @@ namespace IzostatikTabakKenarSilme.Pages
 
             // Parametreler
             AddParam(BomseBasPozField, _cfg.BomseBasPoz, false);
-            AddParam(DokunmaAciField, _cfg.DokunmaAci, false);
+            Param yaklasma = AddParam(DokunmaAciField, _cfg.DokunmaAci, false);
             AddParam(BitisAciField, _cfg.BitisAci, false);
             AddParam(GeriCekilmeAciField, _cfg.GeriCekilmeAci, false);
             AddParam(TurSureField, _cfg.TurSure, false);
             AddParam(TurSayiField, _cfg.TurSayi, true);
             AddParam(ModHizField, _cfg.ModHiz, true);
             AddParam(ModIvmeField, _cfg.ModIvme, !_cfg.ModIvmeIsReal);
-            AddParam(ModBasPozField, _cfg.ModBasPoz, false);
+            Param basPoz = AddParam(ModBasPozField, _cfg.ModBasPoz, false);
+
+            // Modül hareket sınırı (başlama + kurs + geri mesafe; yaklaşma açıksa + kurs)
+            if (basPoz != null)
+                basPoz.Validate = v => SinirHatasi(v, YaklasmaAcik());
+            if (yaklasma != null)
+                yaklasma.Validate = v => v > 0 && ModBasPozField.Value.HasValue
+                    ? SinirHatasi(ModBasPozField.Value.Value, true)
+                    : null;
 
             // Basılı tutma butonları
             AddPush(TeachButton, _cfg.Teach, "Başlama Poz Teach");
@@ -173,17 +187,18 @@ namespace IzostatikTabakKenarSilme.Pages
             }
         }
 
-        private void AddParam(ParameterField field, string tag, bool isInt)
+        private Param AddParam(ParameterField field, string tag, bool isInt)
         {
             if (string.IsNullOrEmpty(tag))
             {
                 field.Visibility = Visibility.Collapsed;
-                return;
+                return null;
             }
 
             var param = new Param { Field = field, Tag = tag, IsInt = isInt };
             _params.Add(param);
             field.ValueEntered += (s, v) => WriteParameter(param, v);
+            return param;
         }
 
         private void AddPush(PlcPushButton button, string tag, string description)
@@ -218,6 +233,8 @@ namespace IzostatikTabakKenarSilme.Pages
             var toggleTags = _toggles.Select(t => t.PlcTag).ToList();
             string bomseAktTag = _cfg.BomseAktPoz;
             string modAktTag = _cfg.ModAktPoz;
+            string geriPozTag = _cfg.GeriPoz;
+            string geriMesafeTag = _cfg.GeriMesafe;
 
             var d = await Task.Run(() => new
             {
@@ -226,6 +243,8 @@ namespace IzostatikTabakKenarSilme.Pages
                     .ToList(),
                 BomseAkt = string.IsNullOrEmpty(bomseAktTag) ? (double?)null : _plc.ReadRealTag(bomseAktTag),
                 ModAkt = string.IsNullOrEmpty(modAktTag) ? (double?)null : _plc.ReadRealTag(modAktTag),
+                GeriPoz = string.IsNullOrEmpty(geriPozTag) ? (double?)null : _plc.ReadRealTag(geriPozTag),
+                GeriMesafe = string.IsNullOrEmpty(geriMesafeTag) ? (double?)null : _plc.ReadRealTag(geriMesafeTag),
                 Toggles = toggleTags.Select(t => _plc.ReadBoolTag(t)).ToList()
             }, ct);
 
@@ -241,6 +260,10 @@ namespace IzostatikTabakKenarSilme.Pages
             for (int i = 0; i < _toggles.Count; i++)
                 _toggles[i].SetState(d.Toggles[i]);
 
+            _geriPoz = d.GeriPoz;
+            _geriMesafe = d.GeriMesafe;
+            UpdateModulSinir();
+
             SetPushEnabled(true);
 
             UpdateTurSureHint();
@@ -249,6 +272,76 @@ namespace IzostatikTabakKenarSilme.Pages
                 ShowStatus(string.Empty, isError: false);
 
             _readOk = true;
+        }
+
+        // ---------------- Modül hareket sınırı ----------------
+
+        private double? _geriPoz;      // PLC: başlama + kurs + geri mesafe
+        private double? _geriMesafe;
+
+        // Yüklü formun kursu (PLC'deki geri pozisyondan); bilinmiyorsa null.
+        private double? Kurs()
+        {
+            if (!_geriPoz.HasValue || !_geriMesafe.HasValue || !ModBasPozField.Value.HasValue)
+                return null;
+
+            return ModulSinir.Kurs(_geriPoz.Value, ModBasPozField.Value.Value, _geriMesafe.Value);
+        }
+
+        private bool YaklasmaAcik()
+        {
+            return DokunmaAciField.Visibility == Visibility.Visible
+                && DokunmaAciField.Value.HasValue && DokunmaAciField.Value.Value > 0;
+        }
+
+        // Başlama pozisyonu ve yaklaşma durumuna göre sınır hatası (null: uygun).
+        private string SinirHatasi(double basPoz, bool yaklasma)
+        {
+            double? kurs = Kurs();
+
+            if (!kurs.HasValue)
+                return null;   // bilinmiyor: PLC kendi limitini uygular
+
+            string err = ModulSinir.Kontrol(_cfg.Title, basPoz, kurs.Value, _geriMesafe.Value, yaklasma);
+            return err == null ? null : err + ". Başlama pozisyonunu ya da geri mesafeyi azaltın.";
+        }
+
+        // Başlama Poz kutusunun izin verilen aralığını ve açıklamasını, kartın
+        // altındaki bilgi satırını günceller.
+        private void UpdateModulSinir()
+        {
+            double? kurs = Kurs();
+
+            if (!kurs.HasValue)
+            {
+                ModulSinirText.Visibility = Visibility.Collapsed;
+                ModBasPozField.Min = 0;
+                ModBasPozField.Max = 9999;
+                ModBasPozField.Note = null;
+                DokunmaAciField.Note = null;
+                return;
+            }
+
+            double k = kurs.Value, gm = _geriMesafe.Value, bas = ModBasPozField.Value.Value;
+            bool yak = YaklasmaAcik();
+            double maxBas = ModulSinir.MaxBasPoz(k, gm, yak);
+
+            ModBasPozField.Min = ModulSinir.MinPosMm;
+            ModBasPozField.Max = Math.Max(ModulSinir.MinPosMm, Math.Floor(maxBas * 100) / 100);
+            ModBasPozField.Note = $"{ModulSinir.Aciklama} Şu an kurs {ModulSinir.F(k)} mm, geri mesafe {ModulSinir.F(gm)} mm" +
+                                  (yak ? ", yaklaşma açık (kurs bir kez daha eklenir)" : string.Empty) +
+                                  $" → başlama en fazla {ModulSinir.F(maxBas)} mm.";
+
+            string yakErr = ModulSinir.Kontrol(_cfg.Title, bas, k, gm, true);
+            DokunmaAciField.Note = yakErr == null ? null : "Yaklaşma açılırsa modül hareket sınırı aşılır: " + yakErr;
+
+            string err = ModulSinir.Kontrol(_cfg.Title, bas, k, gm, yak);
+
+            ModulSinirText.Text = err == null
+                ? $"Sınır {ModulSinir.F(ModulSinir.MinPosMm, 0)}–{ModulSinir.F(ModulSinir.MaxPosMm, 0)} mm · kurs {ModulSinir.F(k)} · geri mesafe {ModulSinir.F(gm)} · geri poz {ModulSinir.F(bas + k + gm)} mm"
+                : "⚠ " + err;
+            ModulSinirText.SetResourceReference(TextBlock.ForegroundProperty, err == null ? "SecondaryText" : "ErrorColor");
+            ModulSinirText.Visibility = Visibility.Visible;
         }
 
         // ---------------- Tur süresi önerisi ----------------
@@ -313,6 +406,10 @@ namespace IzostatikTabakKenarSilme.Pages
             BomseAktPozField.SetValue(null);
             ModAktPozField.SetValue(null);
 
+            _geriPoz = null;
+            _geriMesafe = null;
+            UpdateModulSinir();
+
             foreach (PlcToggleButton t in _toggles)
                 t.SetState(null);
 
@@ -337,6 +434,15 @@ namespace IzostatikTabakKenarSilme.Pages
         private async void WriteParameter(Param param, double value)
         {
             ParameterField field = param.Field;
+
+            string invalid = param.Validate?.Invoke(value);
+            if (invalid != null)
+            {
+                AppLogger.Warn($"{_cfg.Title}: {field.Label} = {value.ToString("F" + field.Decimals, Tr)} yazılmadı: {invalid}");
+                ShowStatus($"Yazılmadı ({field.Label}): {invalid}", isError: true);
+                return;
+            }
+
             string unit = string.IsNullOrEmpty(field.Unit) ? string.Empty : " " + field.Unit;
             string oldText = field.Value.HasValue ? field.Value.Value.ToString("F" + field.Decimals, Tr) : "—";
             string newText = value.ToString("F" + field.Decimals, Tr);

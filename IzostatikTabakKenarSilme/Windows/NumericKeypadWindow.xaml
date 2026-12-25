@@ -43,6 +43,13 @@
                            Margin="0,4,0,0"
                            FontSize="13"
                            Foreground="{DynamicResource SecondaryText}"/>
+                <!-- Aralığın nedeni (ör. modül hareket sınırı); boşsa gizli -->
+                <TextBlock x:Name="NoteText"
+                           Margin="0,6,0,0"
+                           FontSize="13"
+                           TextWrapping="Wrap"
+                           Visibility="Collapsed"
+                           Foreground="{DynamicResource WarningColor}"/>
             </StackPanel>
 
             <!-- Girilen değer -->

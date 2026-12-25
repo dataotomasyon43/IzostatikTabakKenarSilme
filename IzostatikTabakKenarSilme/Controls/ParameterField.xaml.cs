@@ -49,6 +49,10 @@ namespace IzostatikTabakKenarSilme.Controls
         // 0 da girilebilir (ayar kapalı); Min/Max yalnız 0 dışı değerler için.
         public bool AllowZero { get; set; }
 
+        // Sayı klavyesinde aralığın altında gösterilen açıklama (ör. neden
+        // bu aralık). Boşsa gösterilmez.
+        public string Note { get; set; }
+
         // Ondalık hane sayısı (0: tam sayı).
         public int Decimals { get; set; }
 
@@ -112,7 +116,7 @@ namespace IzostatikTabakKenarSilme.Controls
                 return;
 
             double? entered = NumericKeypadWindow.Ask(
-                Window.GetWindow(this), Label, Unit, _value, Min, Max, Decimals, AllowZero);
+                Window.GetWindow(this), Label, Unit, _value, Min, Max, Decimals, AllowZero, Note);
 
             if (!entered.HasValue)
                 return;

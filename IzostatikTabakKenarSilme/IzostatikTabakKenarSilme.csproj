@@ -130,6 +130,7 @@
       <DependentUpon>TabakYuklePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Services\Tabak\ExcelPointReader.cs" />
+    <Compile Include="Services\Tabak\ModulSinir.cs" />
     <Compile Include="Services\Tabak\TabakLibrary.cs" />
     <Compile Include="Services\Tabak\TurSuresiOnerisi.cs" />
     <Compile Include="Services\Tabak\TabakProfile.cs" />

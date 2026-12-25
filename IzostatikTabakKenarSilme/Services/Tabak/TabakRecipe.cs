@@ -22,9 +22,9 @@ namespace IzostatikTabakKenarSilme.Services.Tabak
     {
         public const double Scale = 10000.0;
 
-        // İkinci eksen (modül) için kullanılabilir mutlak pozisyon aralığı.
-        public const double MinPosMm = 400.0;
-        public const double MaxPosMm = 600.0;
+        // Modül eksenlerinin kullanılabilir mutlak pozisyon aralığı (ModulSinir).
+        public const double MinPosMm = ModulSinir.MinPosMm;
+        public const double MaxPosMm = ModulSinir.MaxPosMm;
 
         /// <summary>i. dizi elemanının karşılık geldiği açı (derece, 0..359).</summary>
         public static int AngleOfIndex(int index)
@@ -66,31 +66,8 @@ namespace IzostatikTabakKenarSilme.Services.Tabak
 
         // ---------------- Mekanik sınır kontrolü ----------------
 
-        /// <summary>Profili cam ile takip eden bir modül ekseni.</summary>
-        public sealed class Module
-        {
-            public Module(string name, string startPosTag)
-            {
-                Name = name;
-                StartPosTag = startPosTag;
-            }
-
-            public string Name { get; }
-
-            // Modülün başlama pozisyonu (TEACH, REAL mm). Cam göreceli
-            // başlar: pozisyon = başlama + (R - Rmin).
-            public string StartPosTag { get; }
-        }
-
-        public static readonly IReadOnlyList<Module> Modules = new[]
-        {
-            new Module("Çapak Kırma", PlcTags.CpkModBasPoz),
-            new Module("Zımpara-1", PlcTags.Zim1ModBasPoz),
-            new Module("Zımpara-2", PlcTags.Zim2ModBasPoz),
-            new Module("Sünger-1", PlcTags.Sun1ModBasPoz),
-            new Module("Sünger-2", PlcTags.Sun2ModBasPoz),
-            new Module("Sünger-3", PlcTags.Sun3ModBasPoz)
-        };
+        /// <summary>Profili cam ile takip eden modül eksenleri (ModulSinir).</summary>
+        public static IReadOnlyList<ModulSinir.Modul> Modules => ModulSinir.Moduller;
 
         public sealed class ModuleCheck
         {
@@ -99,30 +76,43 @@ namespace IzostatikTabakKenarSilme.Services.Tabak
             public double MinPos;
             public double MaxPos;
 
+            // Geri pozisyon / yaklaşma kaynaklı aşım (ModulSinir.Kontrol); yoksa null.
+            public string Issue;
+
             // Sınır dışı açılar ve o açıdaki pozisyon.
             public List<KeyValuePair<int, double>> Violations = new List<KeyValuePair<int, double>>();
 
-            public bool Ok => Violations.Count == 0;
+            public bool Ok => Violations.Count == 0 && Issue == null;
 
             public string ViolationText(int max = 5)
             {
                 if (Ok)
                     return string.Empty;
 
+                if (Violations.Count == 0)
+                    return Issue;
+
                 string list = string.Join(", ", Violations.Take(max)
                     .Select(v => $"{v.Key}° = {v.Value:0.00} mm"));
 
-                return Violations.Count > max ? $"{list} … (+{Violations.Count - max})" : list;
+                if (Violations.Count > max)
+                    list += $" … (+{Violations.Count - max})";
+
+                return Issue == null ? list : Issue + "; " + list;
             }
         }
 
         /// <summary>
         /// Her modül için 360 açının tamamında başlama + (R - Rmin) değerinin
-        /// [400, 600] mm içinde kaldığını kontrol eder. Değerler kırpılmaz.
+        /// sınır içinde kaldığını, ayrıca geri pozisyonun (başlama + kurs +
+        /// geri mesafe) ve yaklaşma açıksa geri poz + kurs'un sınırı
+        /// aşmadığını kontrol eder (ModulSinir). Değerler kırpılmaz.
         /// </summary>
-        public static ModuleCheck Check(TabakProfile profile, string name, double startPos)
+        public static ModuleCheck Check(TabakProfile profile, string name, double startPos,
+            double geriMesafe = 0, bool yaklasma = false)
         {
             var c = new ModuleCheck { Name = name, StartPos = startPos };
+            c.Issue = ModulSinir.Kontrol(name, startPos, profile.RMax - profile.RMin, geriMesafe, yaklasma);
 
             double min = double.MaxValue, max = double.MinValue;
 

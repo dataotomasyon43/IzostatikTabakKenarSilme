@@ -112,15 +112,47 @@ namespace IzostatikTabakKenarSilme.Services.Recete
             return TabakProfile.Compute(read.Points);
         }
 
-        /// <summary>Reçetedeki başlama pozisyonlarıyla modül sınır kontrolü.</summary>
+        /// <summary>
+        /// Reçete değerleriyle modül sınırı için yüklemede yapılacak düzeltme
+        /// (yalnız ön kontrol: asıl düzeltmeyi form yüklenirken TabakUploader
+        /// PLC'deki güncel değerlerle yapar). Engel varsa reçete yüklenemez.
+        /// </summary>
+        public static ModulSinir.Plan PlanModules(ReceteData r, TabakProfile profile)
+        {
+            var girdiler = new List<ModulSinir.Girdi>();
+
+            foreach (ModulSinir.Modul m in ModulSinir.Moduller)
+            {
+                if (!r.Values.TryGetValue(m.BasPozTag, out double start))
+                    continue;
+
+                r.Values.TryGetValue(m.GeriMesafeTag, out double geriMesafe);
+                double yak = 0;
+                if (m.YaklasmaTag != null)
+                    r.Values.TryGetValue(m.YaklasmaTag, out yak);
+
+                girdiler.Add(new ModulSinir.Girdi { Modul = m, BasPoz = start, GeriMesafe = geriMesafe, Yaklasma = yak });
+            }
+
+            return ModulSinir.Planla(profile.RMax - profile.RMin, girdiler);
+        }
+
+        /// <summary>Reçetedeki değerlerle modül sınır kontrolü (düzeltmesiz).</summary>
         public static List<TabakRecipe.ModuleCheck> CheckModules(ReceteData r, TabakProfile profile)
         {
             var list = new List<TabakRecipe.ModuleCheck>();
 
-            foreach (TabakRecipe.Module m in TabakRecipe.Modules)
+            foreach (ModulSinir.Modul m in ModulSinir.Moduller)
             {
-                if (r.Values.TryGetValue(m.StartPosTag, out double start))
-                    list.Add(TabakRecipe.Check(profile, m.Name, start));
+                if (!r.Values.TryGetValue(m.BasPozTag, out double start))
+                    continue;
+
+                // Reçetede yoksa (eski reçete) geri mesafe 0, yaklaşma kapalı sayılır.
+                r.Values.TryGetValue(m.GeriMesafeTag, out double geriMesafe);
+                bool yaklasma = m.YaklasmaTag != null
+                    && r.Values.TryGetValue(m.YaklasmaTag, out double yak) && yak > 0;
+
+                list.Add(TabakRecipe.Check(profile, m.Name, start, geriMesafe, yaklasma));
             }
 
             return list;
@@ -162,11 +194,13 @@ namespace IzostatikTabakKenarSilme.Services.Recete
                 if (!profile.IsValid)
                     return Fail(result, "Reçetenin tabak formu geçersiz: " + string.Join(" ", profile.Errors));
 
-                var bad = CheckModules(r, profile).Where(m => !m.Ok).ToList();
-                if (bad.Count > 0)
+                // Düzeltmeyle (geri mesafe / yaklaşma) sığmıyorsa yüklenmez.
+                // Düzeltmenin kendisini form yüklenirken TabakUploader yapar.
+                ModulSinir.Plan plan = PlanModules(r, profile);
+                if (!plan.Ok)
                 {
-                    return Fail(result, "Mekanik sınır aşılıyor (400-600 mm): " +
-                        string.Join("; ", bad.Select(m => $"{m.Name}: {m.ViolationText(3)}")));
+                    return Fail(result, $"Modül hareket sınırı aşılıyor ({ModulSinir.F(ModulSinir.MinPosMm, 0)}–{ModulSinir.F(ModulSinir.MaxPosMm, 0)} mm): " +
+                        plan.Engel);
                 }
             }
 
@@ -220,10 +254,15 @@ namespace IzostatikTabakKenarSilme.Services.Recete
                     return Fail(result, $"Ayarlar yazıldı ({ps.Count}) ama tabak formu yüklenemedi: {t.Message}");
             }
 
+            ModulSinir.Plan duzeltme = profile != null ? _tabak.LastPlan : null;
+
             result.Success = true;
             result.Message = (profile != null
                 ? $"\"{r.Name}\" yüklendi: {ps.Count} ayar + tabak formu \"{r.FormName}\"."
                 : $"\"{r.Name}\" yüklendi: {ps.Count} ayar (reçetede tabak formu yok).") +
+                (duzeltme != null && duzeltme.Degisiklikler.Count > 0
+                    ? " Modül sınırı için düzeltildi: " + string.Join("; ", duzeltme.Degisiklikler) + "; reçeteyi kaydederek güncelleyebilirsiniz."
+                    : "") +
                 (missing.Count > 0
                     ? $" {missing.Count} ayar reçetede yoktu (ör. {missing[0].Group} / {missing[0].Label}), PLC'deki değeri değişmedi; reçeteyi kaydedip güncelleyin."
                     : "");

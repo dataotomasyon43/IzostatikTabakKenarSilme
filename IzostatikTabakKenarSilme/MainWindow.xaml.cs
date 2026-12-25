@@ -1105,7 +1105,7 @@ namespace IzostatikTabakKenarSilme
                     label = "STOP"; icon = StopIcon; color = "ErrorColor"; blink = true; filled = true;
                     break;
                 case Ez5Action.Ready:
-                    label = "HAZIR"; icon = ReadyIcon; color = "OkColor"; blink = false; filled = false;
+                    label = "HAZIR"; icon = ReadyIcon; color = "ReadyColor"; blink = false; filled = false;
                     break;
                 default:
                     label = "START"; icon = StartIcon; color = "OkColor"; blink = true; filled = true;
@@ -1232,17 +1232,18 @@ namespace IzostatikTabakKenarSilme
 
                 switch (action)
                 {
-                    case Ez5Action.Reset:   // arıza: kırmızı flaş (mod 0x02)
+                    // Kırmızı yalnız arızada; çalışma ve bekleme yeşil.
+                    case Ez5Action.Reset:   // arıza: kırmızı sabit
                         _ezSwitch.SetLamp(5, 0xFF, 0x00, 0x00, LampMode.Sabit, send: false);
                         break;
-                    case Ez5Action.Stop:    // çalışıyor: kırmızı sabit
-                        _ezSwitch.SetLamp(5, 0xFF, 0x00, 0x00, LampMode.FlasHizli, send: false);
-                        break;
-                    case Ez5Action.Ready:   // otomatik değil, arıza yok: HAZIR, yeşil sabit
-                        _ezSwitch.SetLamp(5, 0x00, 0xFF, 0x00, LampMode.Sabit, send: false);
-                        break;
-                    default:                // otomatik, beklemede: START, yeşil flaş
+                    case Ez5Action.Stop:    // otomatik çalışıyor: yeşil yanıp söner
                         _ezSwitch.SetLamp(5, 0x00, 0xFF, 0x00, LampMode.FlasHizli, send: false);
+                        break;
+                    case Ez5Action.Ready:   // otomatik değil, arıza yok: HAZIR, lila sabit
+                        _ezSwitch.SetLamp(5, 0x80, 0x00, 0xFF, LampMode.Sabit, send: false);
+                        break;
+                    default:                // otomatik, beklemede: START, yeşil sabit
+                        _ezSwitch.SetLamp(5, 0x00, 0xFF, 0x00, LampMode.Sabit, send: false);
                         break;
                 }
 

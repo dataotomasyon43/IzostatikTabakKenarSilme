@@ -13,6 +13,8 @@
     <SolidColorBrush x:Key="WarningColor" Color="#B96A00"/>
     <SolidColorBrush x:Key="OkColor" Color="#1E7B34"/>
     <SolidColorBrush x:Key="ErrorColor" Color="#C62828"/>
+    <!-- Çevrim butonu HAZIR (otomatik değil, arıza yok) -->
+    <SolidColorBrush x:Key="ReadyColor" Color="#7B4FD6"/>
 
     <!-- Çalışma modu renkleri (mod butonları, mod yazısı, makine durumu kenarlığı).
          Kapalı açık temada beyaz zeminde görünmeyeceği için koyu gri. -->

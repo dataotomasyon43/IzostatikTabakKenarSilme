@@ -115,6 +115,26 @@ namespace IzostatikTabakKenarSilme.Services
             }
         }
 
+        // INT dizisi, tek istekte (elemanlar aynı anın değeri olsun diye;
+        // ör. PLC saati: yıl, ay, gün, saat, dakika, saniye).
+        public short[] ReadIntArray(string tagName, int count)
+        {
+            if (count <= 0)
+                throw new ArgumentOutOfRangeException(nameof(count));
+
+            lock (_sync)
+            {
+                Tag tag = Get($"{tagName}[0]", 2, count);
+                tag.Read();
+
+                var values = new short[count];
+                for (int i = 0; i < count; i++)
+                    values[i] = tag.GetInt16(i * 2);
+
+                return values;
+            }
+        }
+
         // DINT: 32 bit signed
         public int ReadDIntTag(string tagName)
         {

@@ -193,6 +193,7 @@
     <Compile Include="Services\EzSwitchAnimations.cs" />
     <Compile Include="Services\EzSwitchDevice.cs" />
     <Compile Include="Services\HmiHeartbeat.cs" />
+    <Compile Include="Services\PlcClockSync.cs" />
     <Compile Include="Services\PlcCommands.cs" />
     <Compile Include="Services\MachineState.cs" />
     <Compile Include="Services\PagePoller.cs" />

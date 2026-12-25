@@ -11,6 +11,10 @@
         // değişmediğini görürse basılı tutma bitlerini FALSE yapar.
         public const string HmiHeartbeat = "HMI_Heartbeat";
 
+        // PLC saati (yerel): [0] yıl, [1] ay, [2] gün, [3] saat, [4] dakika, [5] saniye.
+        // Saha PC'sinin Windows saati buna göre düzeltilir (PlcClockSync).
+        public const string PlcSaat = "HMI_PlcSaat";               // ARRAY[0..5] OF INT
+
         // BOOL — makine çalışıyor (otomatik çevrim aktif)
         public const string AutoCycle = "AutoCycle";
 

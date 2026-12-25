@@ -69,6 +69,7 @@ namespace IzostatikTabakKenarSilme
         // Yaşam sinyali için bağlantı durumu (zamanlayıcı iş parçacığından okunur).
         private volatile bool _heartbeatConnected;
         private HmiHeartbeat _heartbeat;
+        private PlcClockSync _clockSync;
         private short? _lastMode;
         private bool? _alarmReadOk;
         private bool? _autoCycle;          // null: okunamadı / bilinmiyor
@@ -278,6 +279,13 @@ namespace IzostatikTabakKenarSilme
             _heartbeat = new HmiHeartbeat(_plcService, _commands, () => _heartbeatConnected);
             _heartbeat.Start();
 
+            // Saha PC'sinin saati PLC saatine göre düzeltilir (geliştirme PC'sine dokunulmaz).
+            if (!AppEnvironment.IsDevelopment)
+            {
+                _clockSync = new PlcClockSync(_plcService, () => _heartbeatConnected, ShowSystemMessage);
+                _clockSync.Start();
+            }
+
             _ = PollPlcAsync(_pollCts.Token);
         }
 
@@ -295,6 +303,7 @@ namespace IzostatikTabakKenarSilme
             _foregroundGuardTimer?.Stop();
             _pollCts.Cancel();
             _heartbeat?.Dispose();
+            _clockSync?.Dispose();
 
             StopEzSwitch();
 

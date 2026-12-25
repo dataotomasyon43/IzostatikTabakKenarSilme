@@ -32,8 +32,8 @@ Yuvarlak, kare ve köşeli şekiller dahil farklı tabak formlarıyla çalışı
 
 ## Çalışma akışı
 
-1. **Giriş konveyörü:** Presten gelen tabak konveyörle makineye ulaşır. Sensör tabağı görür; ayarlanan kısa bir süre sonra konveyör durur. Böylece tabak dayamaya kadar gider ve her seferinde aynı noktada durur.
-2. **Giriş transferi:** Vakumlu pistonlar tabağı konveyörden alır ve **vibrasyon merkezleme** ünitesine bırakır. Tabak alındıktan sonra konveyördeki dayama bir süre havada kalır; bant dönerken üzerinde kalan kırıntılar dökülür, ardından dayama iner.
+1. **Giriş konveyörü:** Presten gelen tabak konveyörle makineye ulaşır. Sensör tabağı görür; ayarlanan kısa bir süre (merkezleme süresi) sonra konveyör durur. Böylece tabak çatal merkezlemeye kadar gider ve her seferinde aynı noktada durur.
+2. **Giriş transferi:** Vakumlu pistonlar tabağı konveyörden alır ve **vibrasyon merkezleme** ünitesine bırakır. Tabak alındıktan sonra konveyördeki çatal merkezleme bir süre kalkık kalır; bant dönerken üzerinde kalan kırıntılar dökülür, ardından çatal iner.
 3. **Vibrasyon merkezleme:** Titreşimle tabak ortalanır, merkezleme sensörü konumu doğrular.
 4. **Tablaya yükleme:** Giriş transferi ortalanmış tabağı **döner tablaya** yerleştirir.
 5. **Döner tabla:** Tablanın üzerinde 8 adet **bomse** (tabağı tutan ve kendi ekseninde döndüren tabla) bulunur. Tabla her adımda tabakları bir sonraki istasyona taşır.
@@ -100,7 +100,7 @@ Her istasyonun kendi sayfası vardır. Değer kutusuna dokunulur, yeni değer gi
 | **Vibrasyon Merkezleme** | Vibrasyon süresi, sonrasında bekleme, vibrasyon hızı; manuel çalıştırma; merkezleme sensörü ve sürücü durumu |
 | **Transfer Yükleme** | Giriş transferinin alma ve bırakma pozisyonları (öğret butonuyla), boş ve dolu hız/ivme, vakum ve üfleme süreleri; pistonların ve sensörlerin canlı durumu; konveyörde tabak var / konveyör durduruldu lambaları; manuel hareketler |
 | **Döner Tabla** | Tabla dönüş hızı, manuel adım, tabla baskıları, "tabla yerinde" sensörü |
-| **Giriş Çıkış Bomse** | Giriş ve çıkış bomselerinin konum ayarları; tabak sensörü gecikmesi (tabağın dayamaya kadar gitmesi için); dayamanın havada kalma süresi (kırıntıların dökülmesi için); manuel döndürme |
+| **Giriş Çıkış Bomse** | Giriş ve çıkış bomselerinin konum ayarları; merkezleme süresi (tabağın çatal merkezlemeye kadar gitmesi için); çatal merkezleme kaldırma süresi (kırıntıların dökülmesi için); manuel döndürme |
 | **Çapak Kırma** | Bomse başlama açısı, bitiş ek açısı, tur sayısı ve süresi, dönüş yönü; modül hızı, ivmesi, başlama pozisyonu (öğret butonuyla); manuel bomse ve modül hareketi |
 | **Zımpara 1 – 2** | Çapak kırmadaki ayarlara ek olarak **yaklaşma açısı** (iz bırakmayan temas), modül geri çekilme açısı, zımpara hızı ve yönü; manuel zımpara çalıştırma |
 | **Sünger 1 – 2 – 3** | Zımparadaki ayarların aynısı; sünger hızı ve yönü |
@@ -136,7 +136,7 @@ Her istasyonun kendi sayfası vardır. Değer kutusuna dokunulur, yeni değer gi
 
 ## Önerilen çekim anları
 
-- Presten gelen tabağın konveyörde ilerleyip dayamada durması, giriş transferinin vakumla alması
+- Presten gelen tabağın konveyörde ilerleyip çatal merkezlemede durması, giriş transferinin vakumla alması
 - Vibrasyonda ortalanan tabak
 - Döner tablanın adım atması; aynı anda bütün istasyonların çalışması (geniş açı)
 - **Yakın çekim:** Zımpara ya da sünger kafasının dönen tabağın kenarına yavaşça yaklaşıp şekli takip etmesi; köşeli bir tabakta köşeleri dönmesi
